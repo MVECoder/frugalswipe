@@ -79,6 +79,7 @@ globalThis.OFFERS_CONFIG = {
       hosts: ["www.paypal.com"],
       dom: { tile: "[data-cy*='offer_card']:not([data-cy*='__'])", state: "#client-data" },
       scroll: true,
+      foreground: true, // a background tab got only the offers everyone sees
     },
     rakuten: {
       name: "Rakuten",

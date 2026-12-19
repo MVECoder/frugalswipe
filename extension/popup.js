@@ -26,7 +26,7 @@ async function showBanks() {
     const row = document.createElement("tr"), last = results[key];
     const cells = [0, 1, 2, 3].map(() => row.insertCell());
     cells[0].append(checkbox(`Include ${bank.name}`, current.enabled[key] !== false, on => save({ enabled: { ...current.enabled, [key]: on } })));
-    cells[1].textContent = bank.name;
+    cells[1].append(Object.assign(document.createElement("a"), { href: bank.offersUrl, target: "_blank", rel: "noopener", textContent: bank.name }));
     cells[2].textContent = last?.text ?? "Not scanned yet";
     if (last?.signedOut) cells[2].append(" ", Object.assign(document.createElement("a"), { href: bank.offersUrl, target: "_blank", textContent: "Sign in" }));
     if (last) cells[2].append(Object.assign(document.createElement("small"), { textContent: new Date(last.at).toLocaleString() }));

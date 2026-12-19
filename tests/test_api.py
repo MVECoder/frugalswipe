@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 
 from frugalswipe import config
 from frugalswipe.api import create_app
+from frugalswipe.db import SOURCES
 
 SECRET = {"X-Offers-Secret": "s3cret"}
 SAME = {"Origin": "http://127.0.0.1:8477"}
@@ -50,3 +51,10 @@ def test_dashboard_is_served(client):
     page = client.get("/")
     assert page.status_code == 200 and "default-src 'self'" in page.headers["content-security-policy"]
     assert client.get("/static/dashboard.js").status_code == 200
+
+
+def test_every_bank_in_the_list_has_an_address(client):
+    sites = client.get("/sites.js")
+    assert sites.status_code == 200 and "javascript" in sites.headers["content-type"]
+    for source in SOURCES:
+        assert source == "email" or f"    {source}: {{" in sites.text

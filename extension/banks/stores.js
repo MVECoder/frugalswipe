@@ -36,7 +36,7 @@
         status: lines.some(t => /^saved$/i.test(t)) ? "added" : "available" };
     })),
     /** Which kinds of elements the page has (names only): signed-in pages can differ from the public one. */
-    describe: doc => `sections ${[...new Set([...doc.querySelectorAll("[data-cy]")].map(n => n.dataset.cy))].slice(0, 60).join(" ")}`,
+    describe: doc => `signed in: ${doc.querySelector(paypal.cfg.dom.state)?.textContent.match(/"isUserLoggedIn":\s*(\w+)/)?.[1] ?? "not stated"}; sections ${[...new Set([...doc.querySelectorAll("[data-cy]")].map(n => n.dataset.cy))].slice(0, 60).join(" ")}`,
     signedOut: doc => /"isUserLoggedIn":\s*false/.test(doc.querySelector(paypal.cfg.dom.state)?.textContent ?? ""),
   };
 

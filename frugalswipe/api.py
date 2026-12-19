@@ -158,5 +158,10 @@ def create_app(store: Store, cfg: dict, secret: str, background: bool = True) ->
     def dashboard():
         return FileResponse(STATIC / "dashboard.html")
 
+    @app.get("/sites.js", include_in_schema=False)
+    def sites():
+        """The extension's own list, so each bank's address is written down only once."""
+        return FileResponse(STATIC.parents[1] / "extension" / "config.js", media_type="text/javascript")
+
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app

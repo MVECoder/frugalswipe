@@ -4,6 +4,7 @@ const NAMES = { amex: "Amex", chase: "Chase", citi: "Citi", bofa: "Bank of Ameri
 const STATUS = { available: "Not added", added: "Added", used: "Used", expired: "Expired" };
 const PORTALS = ["Capital One Shopping", "Rakuten online"]; // earned by shopping through the site, not linked to a card
 const isPortal = o => PORTALS.includes(o.card_name);
+const offersPage = source => source === "email" ? "https://mail.google.com/" : globalThis.OFFERS_CONFIG?.banks[source]?.offersUrl;
 const $ = id => document.getElementById(id);
 let offers = [], sort = { key: "expires_on", dir: 1 };
 
@@ -53,7 +54,7 @@ function showSources(sources) {
     if (s.last_ok && !s.stale) note = `updated ${when(s.last_ok)}`;
     else if (s.stale) note = s.last_ok ? `stale since ${when(s.last_ok)}` : "never succeeded";
     if (s.last_error) note += ` (${s.last_error})`;
-    return el("li", { className: s.stale ? "stale" : "" }, el("b", { textContent: `${NAMES[s.source]} ${s.count} ` }), el("small", { textContent: note }));
+    return el("li", { className: s.stale ? "stale" : "" }, el("b", {}, el("a", { href: offersPage(s.source), target: "_blank", rel: "noopener noreferrer", textContent: NAMES[s.source] }), ` ${s.count} `), el("small", { textContent: note }));
   }));
 }
 
