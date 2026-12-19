@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card offers</title>
+<link rel="stylesheet" href="/static/dashboard.css">
+</head>
+<body>
+<header>
+  <h1>Card offers</h1>
+  <p id="summary" role="status"></p>
+  <button id="poll" type="button">Check Gmail now</button>
+</header>
+<ul id="sources" aria-label="Sources"></ul>
+<div id="filters">
+  <input id="search" type="search" placeholder="Search merchant" aria-label="Search merchant">
+  <select id="source" aria-label="Source"><option value="">All sources</option></select>
+  <select id="card" aria-label="Card"><option value="">All cards</option></select>
+  <select id="status" aria-label="Status">
+    <option value="open">Available and added</option>
+    <option value="available">Not added</option>
+    <option value="added">Added</option>
+    <option value="used">Used</option>
+    <option value="expired">Expired</option>
+    <option value="">Everything</option>
+  </select>
+  <label><input id="soon" type="checkbox"> Expiring in 7 days</label>
+  <label><input id="portal" type="checkbox"> Capital One Shopping emails <span id="portal-count"></span></label>
+</div>
+<div class="scroll">
+<table>
+  <thead><tr>
+    <th data-key="merchant"><button type="button">Merchant</button></th>
+    <th data-key="reward_value"><button type="button">Reward</button></th>
+    <th data-key="min_spend" class="num"><button type="button">Min. spend</button></th>
+    <th data-key="max_reward" class="num"><button type="button">Max. back</button></th>
+    <th data-key="expires_on"><button type="button">Expires</button></th>
+    <th data-key="card"><button type="button">Card</button></th>
+    <th data-key="status"><button type="button">Status</button></th>
+    <th></th>
+  </tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+</div>
+<p id="empty" hidden></p>
+<details id="mail">
+  <summary>Emails that could not be read as an offer (<span id="mail-count">0</span>)</summary>
+  <ul id="mail-list"></ul>
+</details>
+<script src="/static/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+# Offers aggregator
+
+One local list of the card-linked merchant offers on your own cards: Amex, Chase, Citi, Bank of America and Capital One, plus offers that arrive by email in Gmail. No hand entry, no running cost, and nothing leaves the PC unless you switch on the optional Google Sheet copy.
+
+- **Chrome extension** reads the offers pages in your own signed-in browser and posts the offers to the local service.
+- **Python service** on `127.0.0.1:8477` stores them in SQLite, polls Gmail every hour and serves the dashboard.
+
+> **Status:** the bank parsers are tested only against mocked pages. They have not yet been confirmed on live accounts.
+> This project is not affiliated with any bank. A bank's terms may restrict automated access, including reading pages with an extension. Check them and use it at your own risk.
+
+## Install (Windows)
+
+Needs Python 3.11+ and Chrome or Edge. Run these in PowerShell from the project folder.
+
+1. Set up Python:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+   ```
+2. Start the service now and at every logon:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\install-task.ps1
+   ```
+3. Print the secret the extension needs:
+   ```powershell
+   .venv\Scripts\python -m offers_agg secret
+   ```
+4. In `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the `extension` folder.
+5. Open the extension, paste the secret, and press **Test**. It should say "Connected."
+6. Sign in to your banks as usual, then press **Scan now**. The dashboard is at <http://127.0.0.1:8477>.
+
+**Gmail (optional).** Create an app password at <https://myaccount.google.com/apppasswords> (needs 2-Step Verification), then run the command below. The password goes into Windows Credential Manager. The mailbox is opened read-only.
+```powershell
+.venv\Scripts\python -m offers_agg set-gmail
+```
+
+**Google Sheet (optional).** Create a Google Cloud service account with the Sheets API enabled, save its key as `data/service-account.json`, share a blank sheet with the account's email address, and put the sheet's ID in `config.json` as `"sheet_id"`. The first tab is overwritten after every poll.
+
+**Settings.** Copy `config.example.json` to `config.json` and keep only the lines you change. Restart the service afterwards. If you change the port, change it in the extension too.
+
+To remove the logon task:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\uninstall-task.ps1
+```
+
+## What to expect
+
+| Source | What is read |
+|---|---|
+| Amex | Every card, available and added |
+| Chase | Every card |
+| Citi | Each card in the page's card menu |
+| Bank of America | All offers (they are per customer, not per card) |
+| Capital One | Up to 5 pages per card, plus the added ones |
+| Email | Issuer mails that name a merchant and a reward |
+
+- **Scan now** shows the Bank of America tab, because its offers load only while the page is visible. A scheduled scan runs in the background and gets only its first page.
+- Scheduled scans need the browser open and the bank session still signed in. Otherwise the source is marked stale and its stored offers stay.
+- It is read-only: it never adds an offer to a card. You do that on the bank's page.
+- An offer without a date expires 30 days after it was last seen. Expired offers are deleted after another 30 days.
+- "Mark used" is your own mark. A scan does not change it.
+- Capital One Shopping emails are a shopping portal, not card-linked offers, so they are hidden until you tick their box.
+
+## Privacy
+
+- The extension never reads, stores or sends passwords, cookies, browser storage or authorization headers.
+- For Chase it reads one request header, `path-params`, which holds account identifiers and no credentials. It is used inside the page and never sent to the service.
+- The service accepts offers only with the shared secret, listens only on this PC, and refuses changes requested by other websites.
+- Stored: merchant, reward, dates, card name and last four digits. Email subjects and senders are kept so unread ones can be linked.
+
+## Fixing a broken bank
+
+The popup and the dashboard show the error per bank.
+
+1. Open the bank's offers page, press F12, choose **Network**, filter by **Fetch/XHR**, and find the response that contains the offers.
+2. If its address changed, edit that bank's `capture` (and `urls`) in `extension/config.js`. Selectors are in the same place.
+3. If the field names changed, edit `extension/banks/<bank>.js`.
+4. Run `node --test tests/`, then press the reload arrow on `chrome://extensions`.
+
+Never paste a real response into an issue or a test: it holds account data. Copy its shape and make up the values.
+
+## Adding a bank
+
+1. Add an entry to `extension/config.js`: `name`, `offersUrl`, `hosts`, `capture`, and `urls` if the scan needs its own requests.
+2. Add `extension/banks/<bank>.js` with `parse(captures)`, which returns `{merchant, reward_text, expires_on, status, card_name, card_last4}` per offer, and `followUps(captures)`, which returns the next read requests or `[]`.
+3. Add the host to both `content_scripts` entries in `extension/manifest.json`, and the new file to the second one.
+4. Add the source name in `offers_agg/db.py` (`SOURCES`), `offers_agg/api.py` (`OfferBatch`) and `offers_agg/static/dashboard.js` (`NAMES`).
+5. Add a test with made-up data to `tests/banks.test.js`.
+
+For an email sender, add a line to `SENDERS` in `offers_agg/email_parser.py` and a made-up `.eml` to `tests/eml`. To see what a saved mail parses to:
+```powershell
+.venv\Scripts\python -m offers_agg parse-eml path\to\mail.eml
+```
+
+## Development
+
+```powershell
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+```
+```powershell
+.venv\Scripts\python -m pytest -q
+```
+```powershell
+node --test tests/
+```
+
+`.venv\Scripts\python -m offers_agg run --demo` starts the dashboard with made-up offers in a separate database.
+
+## Similar projects
+
+- [Universal Offer Hub](https://github.com/pateljay134/Universal-Offer-Hub): extension only, adds offers for you; Chase, Amex, Capital One and store coupons.
+- [offerhound](https://github.com/rajkumaar23/offerhound): self-hosted, signs in to the sites itself, sources defined in YAML.
+- [offers-camp](https://github.com/yyss8/offers-camp): userscript plus a self-hosted or cloud dashboard; Amex, Chase, Citi.
+
+This one is read-only, covers Citi and Bank of America as well, and reads offers from Gmail.
+
+## License
+
+[MIT](LICENSE)
+
+## Credits
+
+What the bank pages return was learned from these MIT-licensed projects; the code here was written separately:
+[nextcard-sync](https://github.com/affil-ai/nextcard-sync), [offers-camp](https://github.com/yyss8/offers-camp), [amex-assistant](https://github.com/olddonkey/amex-assistant), [finstracker-extension](https://github.com/egomez3412/finstracker-extension).

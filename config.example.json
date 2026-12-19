@@ -1,0 +1,10 @@
+{
+  "port": 8477,
+  "gmail_poll_minutes": 60,
+  "gmail_lookback_days": 120,
+  "stale_after_hours": 48,
+  "no_expiry_days": 30,
+  "purge_after_days": 30,
+  "sheet_id": "",
+  "sheet_service_account_file": "data/service-account.json"
+}

@@ -1,0 +1,9 @@
+From: "American Express" <offers@member.americanexpress.com>
+To: someone@example.com
+Subject: Your new Amex Offer
+Date: Tue, 15 Dec 2026 09:00:00 -0500
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+<html><head><style>p{color:red}</style></head><body><p>Account ending in: 00005</p><p>Spend $100 or more, get a $20 statement credit at Sample Grill. Expires 1/31/2027.</p></body></html>

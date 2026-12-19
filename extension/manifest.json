@@ -1,0 +1,81 @@
+{
+  "manifest_version": 3,
+  "name": "Card Offers Collector (personal)",
+  "version": "0.1.0",
+  "description": "Collects my own merchant offers from my signed-in bank pages and sends them to the offers service on this PC.",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "alarms",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Card offers"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://global.americanexpress.com/*",
+        "https://*.chase.com/*",
+        "https://online.citi.com/*",
+        "https://secure.bankofamerica.com/customer-deals/*",
+        "https://deals.merchant-rewards.com/*",
+        "https://myaccounts.capitalone.com/*",
+        "https://capitaloneoffers.com/*"
+      ],
+      "include_globs": [
+        "https://global.americanexpress.com/*offers*",
+        "https://secure*.chase.com/web/auth/*",
+        "https://online.citi.com/*merchantoffers*",
+        "https://secure.bankofamerica.com/customer-deals/*",
+        "https://deals.merchant-rewards.com/*",
+        "https://myaccounts.capitalone.com/*",
+        "https://capitaloneoffers.com/*"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "js": [
+        "hook.js"
+      ],
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://global.americanexpress.com/*",
+        "https://*.chase.com/*",
+        "https://online.citi.com/*",
+        "https://secure.bankofamerica.com/customer-deals/*",
+        "https://deals.merchant-rewards.com/*",
+        "https://myaccounts.capitalone.com/*",
+        "https://capitaloneoffers.com/*"
+      ],
+      "include_globs": [
+        "https://global.americanexpress.com/*offers*",
+        "https://secure*.chase.com/web/auth/*",
+        "https://online.citi.com/*merchantoffers*",
+        "https://secure.bankofamerica.com/customer-deals/*",
+        "https://deals.merchant-rewards.com/*",
+        "https://myaccounts.capitalone.com/*",
+        "https://capitaloneoffers.com/*"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "js": [
+        "config.js",
+        "lib.js",
+        "banks/amex.js",
+        "banks/chase.js",
+        "banks/citi.js",
+        "banks/bofa.js",
+        "banks/capitalone.js",
+        "content.js"
+      ]
+    }
+  ]
+}

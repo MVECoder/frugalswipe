@@ -1,0 +1,52 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from offers_agg import config
+from offers_agg.api import create_app
+
+SECRET = {"X-Offers-Secret": "s3cret"}
+SAME = {"Origin": "http://127.0.0.1:8477"}
+OFFER = {"merchant": "Sample Shop", "reward_text": "10% back", "expires_on": "2099-01-01"}
+
+
+@pytest.fixture
+def client(store):
+    return TestClient(create_app(store, config.DEFAULTS, "s3cret", background=False), base_url="http://127.0.0.1:8477")
+
+
+def test_secret_is_required(client):
+    body = {"source": "amex", "offers": [OFFER]}
+    assert client.post("/offers", json=body).status_code == 401
+    assert client.post("/offers", json=body, headers={"X-Offers-Secret": "wrong"}).status_code == 401
+    assert client.post("/offers", json=body, headers=SECRET).json() == {"new": 1, "updated": 0, "skipped": 0}
+    assert len(client.get("/api/offers").json()) == 1
+
+
+def test_one_broken_bank_does_not_affect_another(client):
+    for source in ("amex", "chase"):
+        client.post("/offers", json={"source": source, "offers": [OFFER]}, headers=SECRET)
+    client.post("/offers", json={"source": "chase", "offers": [], "error": "Parser failed: x"}, headers=SECRET)
+    client.post("/offers", json={"source": "amex", "offers": [OFFER]}, headers=SECRET)
+    status = {s["source"]: s for s in client.get("/api/status").json()["sources"]}
+    assert status["chase"]["stale"] and status["chase"]["count"] == 1
+    assert not status["amex"]["stale"] and status["amex"]["count"] == 1
+
+
+def test_unreadable_batch_is_an_error(client):
+    client.post("/offers", json={"source": "citi", "offers": [{"x": 1}]}, headers=SECRET)
+    assert next(s for s in client.get("/api/status").json()["sources"] if s["source"] == "citi")["stale"]
+
+
+def test_other_sites_cannot_change_or_rebind(client):
+    client.post("/offers", json={"source": "amex", "offers": [OFFER]}, headers=SECRET)
+    body = {"status": "used"}
+    assert client.post("/api/offers/1/status", json=body).status_code == 403
+    assert client.post("/api/offers/1/status", json=body, headers={"Origin": "https://evil.example"}).status_code == 403
+    assert client.post("/api/offers/1/status", json=body, headers=SAME).status_code == 200
+    assert client.get("/api/offers", headers={"Host": "evil.example"}).status_code == 400
+
+
+def test_dashboard_is_served(client):
+    page = client.get("/")
+    assert page.status_code == 200 and "default-src 'self'" in page.headers["content-security-policy"]
+    assert client.get("/static/dashboard.js").status_code == 200

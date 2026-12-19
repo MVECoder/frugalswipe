@@ -1,0 +1,16 @@
+# Offers aggregator
+
+Repo: `MVECoder/offers-aggregator`. Read README.md first; it covers layout, limits and how to fix or add a bank.
+
+Rules that must hold:
+- The service listens on 127.0.0.1 only. `config.HOST` is not a setting.
+- The extension never reads cookies, storage, form fields or authorization headers, and never stores a page's own URL (bank URLs can hold session tokens).
+- Read-only. It never adds (activates) an offer; do not add that feature.
+- One broken bank or email must not stop the others, and must not delete stored offers.
+- No real account data, tokens or personal mail in the repo. Test data is made up.
+- Reward and date wording is interpreted only in `offers_agg/normalize.py`; bank parsers just pick out fields.
+- `extension/config.js` is the only place for bank URLs, endpoints and selectors. Do not list one file in both
+  `content_scripts` entries of the manifest: Chrome injects it only once per page.
+
+Checks: `.venv\Scripts\python -m pytest -q` and `node --test tests/`.
+Dashboard with made-up data: `.venv\Scripts\python -m offers_agg run --demo` (uses its own database).

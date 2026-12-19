@@ -1,0 +1,39 @@
+:root { color-scheme: light dark; --line: light-dark(#d9dde3, #3a4048); --dim: light-dark(#5b6470, #a0a8b3);
+  --card: light-dark(#fff, #1e2227); --link: light-dark(#0b57a4, #8ab8f0); --warn: light-dark(#8a4b00, #f0b35e); --good: light-dark(#1b6b3a, #7fce9b); }
+* { box-sizing: border-box; }
+body { font: 15px/1.45 "Segoe UI", system-ui, sans-serif; margin: 0 auto; max-width: 1280px; padding: 20px 24px 48px;
+  background: light-dark(#f6f7f9, #15181c); color: light-dark(#1c2127, #e6e9ed); }
+header { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+h1 { font-size: 24px; margin: 0; }
+#summary { color: var(--dim); margin: 0; flex: 1; }
+a { color: var(--link); }
+button, input, select { font: inherit; color: inherit; }
+button, select, input[type=search] { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+#sources { display: flex; flex-wrap: wrap; gap: 8px 20px; list-style: none; padding: 0; margin: 14px 0; }
+#sources b { font-weight: 600; }
+#sources small { color: var(--dim); font-size: 13px; }
+#sources .stale small { color: var(--warn); }
+#filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 12px; }
+#search { min-width: 240px; }
+.scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr:last-child td { border-bottom: 0; }
+th { white-space: nowrap; font-size: 13px; }
+th button { border: 0; background: none; padding: 0; font-weight: 600; color: var(--dim); }
+th[aria-sort] button { color: inherit; }
+th[aria-sort=ascending] button::after { content: " \2191"; }
+th[aria-sort=descending] button::after { content: " \2193"; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+td small { display: block; color: var(--dim); font-size: 13px; }
+.merchant { font-weight: 600; }
+.soon { color: var(--warn); font-weight: 600; }
+.added { color: var(--good); font-weight: 600; }
+td button { padding: 2px 8px; font-size: 13px; white-space: nowrap; }
+#empty { padding: 24px; text-align: center; color: var(--dim); }
+#mail { margin-top: 24px; }
+#mail li { margin: 6px 0; }
+#mail small { color: var(--dim); }
+td:nth-child(5), td:nth-child(7) { white-space: nowrap; }

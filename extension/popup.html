@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Card offers</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 14px/1.4 "Segoe UI", system-ui, sans-serif; width: 400px; margin: 14px; }
+  h1 { font-size: 16px; margin: 0 0 10px; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+  th, td { text-align: left; padding: 5px 6px 5px 0; vertical-align: top; }
+  th { font-size: 12px; font-weight: 600; opacity: .75; }
+  small { display: block; opacity: .75; }
+  button, input { font: inherit; }
+  fieldset { border: 1px solid #8886; border-radius: 6px; margin: 10px 0; }
+  input[type=number] { width: 70px; }
+  input[type=password] { width: 210px; }
+  .row { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+</style>
+</head>
+<body>
+<h1>Card offers</h1>
+<div class="row"><button id="scan" type="button">Scan now</button><a id="dashboard" href="#" target="_blank">Open dashboard</a></div>
+<table>
+  <thead><tr><th>Scan</th><th>Bank</th><th>Last result</th></tr></thead>
+  <tbody id="banks"></tbody>
+</table>
+<div class="row">
+  <label><input id="schedule" type="checkbox"> Scan every</label>
+  <input id="everyHours" type="number" min="1" max="168" aria-label="Hours between scans"> hours
+</div>
+<fieldset>
+  <legend>Service on this PC</legend>
+  <div class="row"><label for="port">Port</label><input id="port" type="number" min="1024" max="65535"></div>
+  <div class="row"><label for="secret">Secret</label><input id="secret" type="password" autocomplete="off"><button id="test" type="button">Test</button></div>
+  <p id="message" role="status"></p>
+</fieldset>
+<script src="config.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

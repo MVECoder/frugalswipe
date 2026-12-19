@@ -1,0 +1,16 @@
+# Allow-list: everything is ignored unless named here.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/CLAUDE.md
+!/requirements.txt
+!/requirements-dev.txt
+!/config.example.json
+!/offers_agg/
+!/extension/
+!/scripts/
+!/tests/
+__pycache__/
+*.pyc
+node_modules/
