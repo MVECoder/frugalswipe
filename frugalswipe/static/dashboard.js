@@ -85,7 +85,7 @@ function fillCards() {
 }
 
 function visible() {
-  const plain = s => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""); // "1800contacts" finds "1-800 Contacts"
+  const plain = s => (s ?? "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""); // "1800contacts" finds "1-800 Contacts"
   const q = plain($("search").value), source = $("source").value, card = $("card").value, status = $("status").value;
   const rows = offers.filter(o =>
     (!q || plain(o.merchant).includes(q) || plain(o.merchant_as_given).includes(q)) && (!source || o.source === source) && (!card || cardLabel(o) === card) &&
