@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from cashback_hub.normalize import merchant_key, parse_date, parse_reward
+from frugalswipe.normalize import merchant_key, parse_date, parse_reward
 
 REF = date(2026, 12, 19)
 

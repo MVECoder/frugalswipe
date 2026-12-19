@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 HOST = "127.0.0.1"  # deliberately not configurable: never expose this to the network
-KEYRING_SERVICE = "cashback-hub"
+KEYRING_SERVICE = "frugalswipe"
 
 DEFAULTS = json.loads((ROOT / "config.example.json").read_text(encoding="utf-8"))
 

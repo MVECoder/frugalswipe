@@ -1,4 +1,4 @@
-"""Command line: python -m cashback_hub <command>"""
+"""Command line: python -m frugalswipe <command>"""
 import argparse
 import getpass
 import logging
@@ -64,7 +64,7 @@ def set_gmail() -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="cashback_hub")
+    parser = argparse.ArgumentParser(prog="frugalswipe")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("run", help="start the service").add_argument("--demo", action="store_true", help="separate database with made-up offers")
     sub.add_parser("secret", help="print the secret to paste into the extension")

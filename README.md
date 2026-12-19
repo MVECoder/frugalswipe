@@ -1,6 +1,6 @@
-# Cashback Hub
+# FrugalSwipe
 
-One local list of the card-linked merchant offers on your own cards: Amex, Chase, Citi, Bank of America and Capital One, plus offers that arrive by email in Gmail. No hand entry, no running cost, and nothing leaves the PC unless you switch on the optional Google Sheet copy.
+**Every card offer in one place.** One local list of the card-linked merchant offers on your own cards: Amex, Chase, Citi, Bank of America and Capital One, plus offers that arrive by email in Gmail. No hand entry, no running cost, and nothing leaves the PC unless you switch on the optional Google Sheet copy.
 
 - **Chrome extension** reads the offers pages in your own signed-in browser and posts the offers to the local service.
 - **Python service** on `127.0.0.1:8477` stores them in SQLite, polls Gmail every hour and serves the dashboard.
@@ -22,7 +22,7 @@ Needs Python 3.11+ and Chrome or Edge. Run these in PowerShell from the project 
    ```
 3. Print the secret the extension needs:
    ```powershell
-   .venv\Scripts\python -m cashback_hub secret
+   .venv\Scripts\python -m frugalswipe secret
    ```
 4. In `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the `extension` folder.
 5. Open the extension, paste the secret, and press **Test**. It should say "Connected."
@@ -30,7 +30,7 @@ Needs Python 3.11+ and Chrome or Edge. Run these in PowerShell from the project 
 
 **Gmail (optional).** Create an app password at <https://myaccount.google.com/apppasswords> (needs 2-Step Verification), then run the command below. The password goes into Windows Credential Manager. The mailbox is opened read-only.
 ```powershell
-.venv\Scripts\python -m cashback_hub set-gmail
+.venv\Scripts\python -m frugalswipe set-gmail
 ```
 
 **Google Sheet (optional).** Create a Google Cloud service account with the Sheets API enabled, save its key as `data/service-account.json`, share a blank sheet with the account's email address, and put the sheet's ID in `config.json` as `"sheet_id"`. The first tab is overwritten after every poll.
@@ -83,12 +83,12 @@ Never paste a real response into an issue or a test: it holds account data. Copy
 1. Add an entry to `extension/config.js`: `name`, `offersUrl`, `hosts`, `capture`, and `urls` if the scan needs its own requests.
 2. Add `extension/banks/<bank>.js` with `parse(captures)`, which returns `{merchant, reward_text, expires_on, status, card_name, card_last4}` per offer, and `followUps(captures)`, which returns the next read requests or `[]`.
 3. Add the host to both `content_scripts` entries in `extension/manifest.json`, and the new file to the second one.
-4. Add the source name in `cashback_hub/db.py` (`SOURCES`), `cashback_hub/api.py` (`OfferBatch`) and `cashback_hub/static/dashboard.js` (`NAMES`).
+4. Add the source name in `frugalswipe/db.py` (`SOURCES`), `frugalswipe/api.py` (`OfferBatch`) and `frugalswipe/static/dashboard.js` (`NAMES`).
 5. Add a test with made-up data to `tests/banks.test.js`.
 
-For an email sender, add a line to `SENDERS` in `cashback_hub/email_parser.py` and a made-up `.eml` to `tests/eml`. To see what a saved mail parses to:
+For an email sender, add a line to `SENDERS` in `frugalswipe/email_parser.py` and a made-up `.eml` to `tests/eml`. To see what a saved mail parses to:
 ```powershell
-.venv\Scripts\python -m cashback_hub parse-eml path\to\mail.eml
+.venv\Scripts\python -m frugalswipe parse-eml path\to\mail.eml
 ```
 
 ## Development
@@ -103,7 +103,7 @@ For an email sender, add a line to `SENDERS` in `cashback_hub/email_parser.py` a
 node --test tests/
 ```
 
-`.venv\Scripts\python -m cashback_hub run --demo` starts the dashboard with made-up offers in a separate database.
+`.venv\Scripts\python -m frugalswipe run --demo` starts the dashboard with made-up offers in a separate database.
 
 ## Similar projects
 

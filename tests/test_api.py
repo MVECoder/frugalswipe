@@ -1,8 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from cashback_hub import config
-from cashback_hub.api import create_app
+from frugalswipe import config
+from frugalswipe.api import create_app
 
 SECRET = {"X-Offers-Secret": "s3cret"}
 SAME = {"Origin": "http://127.0.0.1:8477"}

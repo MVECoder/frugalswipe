@@ -1,5 +1,5 @@
 /* Helpers shared by the bank parsers. Reward wording and dates are interpreted by the local
-   service (cashback_hub/normalize.py), so parsers only pick fields out of the page's data. */
+   service (frugalswipe/normalize.py), so parsers only pick fields out of the page's data. */
 globalThis.OFFERS_BANKS = {};
 
 globalThis.offersLib = {

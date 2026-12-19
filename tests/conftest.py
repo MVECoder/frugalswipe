@@ -5,7 +5,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from cashback_hub.db import Store
+from frugalswipe.db import Store
 
 
 @pytest.fixture
