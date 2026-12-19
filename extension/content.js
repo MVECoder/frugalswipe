@@ -7,6 +7,7 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const captures = [], waiting = new Map();
   let scanning = false, timer = null, nextId = 1, deadline = Infinity;
+  let visited; // what visiting each card did, for the log
   let reachedEnd = true; // false when a list was still growing as time ran out
   const late = () => Date.now() > deadline; // stop early enough to still report what was read
 
@@ -64,17 +65,13 @@
   async function eachCardInMenu({ open, option }) {
     const options = () => document.querySelectorAll(option);
     const show = async () => { if (!options().length) { document.querySelector(open)?.click(); await sleep(800); } };
-    const label = (from, node) => { for (const c of captures.slice(from)) c.cardLabel ??= node?.textContent ?? ""; };
-    label(0, document.querySelector(open)); // what is already loaded is for the card shown
     await show();
     for (let i = 0, count = options().length; i < count && !late(); i++) {
       await show();
       const before = captures.length;
-      const choice = options()[i];
-      choice?.click();
+      options()[i]?.click();
       for (let t = 0; t < 10 && captures.length === before; t++) await sleep(500);
       await sleep(OFFERS_CONFIG.requestGapMs);
-      label(before, choice);
     }
   }
 
@@ -147,8 +144,8 @@
   function note(offers) {
     if (bank.describe) return bank.describe(document);
     const accounts = captures.find(c => c.kind === "accounts");
-    if (!cfg.capture?.accounts || offers.every(o => o.card_last4)) return undefined;
-    return `${seen()}; accounts ${accounts ? shape(accounts.json) : "not seen"}`;
+    if (!cfg.capture?.accounts || (offers.every(o => o.card_last4) && !visited)) return undefined;
+    return `${visited ?? ""}; offers read for a known card ${captures.filter(c => c.headers?.["path-params"]).length} of ${captures.length}; ${seen()}; accounts ${accounts ? shape(accounts.json) : "not seen"}`;
   }
 
   async function scan(check) {
@@ -168,7 +165,8 @@
     if (check) return [];
     await sleep(OFFERS_CONFIG.settleMs);
     await readEverything();
-    if (cfg.cardMenu && (bank.wantsCardMenu?.(captures) ?? true)) await eachCardInMenu(cfg.cardMenu);
+    if (bank.visitCards) visited = await bank.visitCards(captures, { sleep, late });
+    if (cfg.cardMenu) await eachCardInMenu(cfg.cardMenu);
     if (cfg.scroll) await scrollForMore();
     if (cfg.dom?.seeMore) await pressSeeMore(cfg.dom.seeMore);
     for (const url of cfg.pages ?? []) await readPage(url);

@@ -34,10 +34,65 @@ OFFERS_BANKS.chase = (() => {
       return unique(rows, o => `${o.card_last4}|${o.merchant}|${o.reward_text}`);
     },
 
-    /** Pick the cards in the page's list only if the account list did not name them all. */
-    wantsCardMenu(captures) {
+    /** Open each card's offers in the page when the account list did not name them all.
+        Returns what happened, as counts, for the log. */
+    async visitCards(captures, { sleep, late }) {
       const byId = cards(captures);
-      return !byId.size || ok(captures, "offers").some(c => !byId.has(String(cardOf(c))));
+      if (byId.size && ok(captures, "offers").every(c => byId.has(String(cardOf(c))))) return undefined;
+      const sel = cfg.cards, all = q => [...document.querySelectorAll(q)], shown = () => fromLabel(document.querySelector(sel.shown)?.textContent)?.last4;
+      const until = async (test, ms) => { for (let t = 0; t < ms && !late(); t += 300) { if (test()) return true; await sleep(300); } return Boolean(test()); };
+      const press = node => ["mousedown", "mouseup", "click"].forEach(type => node.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window })));
+      const tag = (from, label) => { for (const c of captures.slice(from)) c.cardLabel ??= label; };
+      const closeList = async () => {
+        const sheet = document.querySelector(sel.sheet);
+        if (!sheet || !all(sel.option).length) return;
+        const button = sheet.querySelector(sel.close);
+        if (button) press(button);
+        else sheet.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, bubbles: true }));
+        await until(() => !all(sel.option).length, 2000);
+      };
+      const openList = async () => {
+        if (!all(sel.option).length && document.querySelector(sel.shown)) press(document.querySelector(sel.shown));
+        await until(() => all(sel.option).length, 4000);
+        await sleep(500);
+        return all(sel.option);
+      };
+      const settle = async from => { // the card's answers have come and stopped coming
+        await until(() => captures.length > from, 8000);
+        for (let n = -1; n !== captures.length && !late();) { n = captures.length; await sleep(1500); }
+      };
+
+      await until(shown, 8000);
+      tag(0, document.querySelector(sel.shown)?.textContent);
+      const labels = (await openList()).map(o => o.textContent);
+      await closeList();
+      const wanted = new Map(labels.map(l => [fromLabel(l)?.last4, l]).filter(([end]) => end));
+
+      // Account ids are on the overview page, with each account's last four digits.
+      location.hash = sel.overview;
+      await until(() => all(sel.account).length, 15000);
+      for (let n = -1; n !== all(sel.account).length && !late();) { n = all(sel.account).length; await sleep(1500); }
+      const ids = new Map(all(sel.account).map(b => [fromLabel(b.textContent)?.last4, b.dataset.testid.match(/(\d+)$/)?.[1]]).filter(([end, id]) => end && id));
+
+      const read = [], ends = wanted.size ? [...wanted.keys()] : [...ids.keys()];
+      let listWorks = true;
+      for (const end of ends) {
+        if (late()) break;
+        const from = captures.length;
+        location.hash = ids.has(end) ? `${sel.hub}?accountId=${ids.get(end)}` : sel.hub;
+        await until(() => shown() === end, 6000);
+        if (shown() !== end && listWorks) { // Chase kept another card: pick it as a person would, once
+          const option = (await openList()).find(o => fromLabel(o.textContent)?.last4 === end);
+          if (option) press(option);
+          listWorks = Boolean(option) && await until(() => shown() === end, 6000);
+          await closeList();
+        }
+        if (shown() !== end) continue;
+        await settle(from);
+        tag(from, document.querySelector(sel.shown)?.textContent);
+        read.push(captures.slice(from).filter(c => c.kind === "offers" && c.status === 200).length);
+      }
+      return `cards in list ${wanted.size}, accounts on overview ${ids.size}, opened ${read.length} of ${ends.length}, offer answers per card ${read.join("/")}`;
     },
 
     followUps(captures) {

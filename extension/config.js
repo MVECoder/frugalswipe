@@ -32,8 +32,15 @@ globalThis.OFFERS_CONFIG = {
         gateways: "/svc/", // offer reads repeat the path the page itself used
       },
       offersQuery: "offer-count=&offerStatusNameList=NEW,ACTIVATED,SERVED&source-application-system-name=CHASE_WEB&source-request-component-name=OFFERS_HUB_CAROUSELS&is-include-summary=true",
-      // When the account list does not name the cards, the scan picks each one in the page's "Choose account" list.
-      cardMenu: { open: "button[data-testid='account-selector-trigger']", option: "#accountSelectorSheet li[role='option'], [data-testid='account-selector-sheet'] li[role='option']" },
+      // When the account list does not name the cards, the scan visits each card's offers page.
+      cards: {
+        overview: "#/dashboard/overview", hub: "#/dashboard/merchantOffers/offer-hub",
+        account: "button[data-testid^='accounts-name-link-button-']", // its data-testid ends with the account id
+        shown: "button[data-testid='account-selector-trigger']",
+        option: "#accountSelectorSheet li[role='option'], [data-testid='account-selector-sheet'] li[role='option']",
+        sheet: "#accountSelectorSheet, [data-testid='account-selector-sheet']", close: "button[aria-label='Select here to close.']",
+      },
+      timeoutMin: 7,
       headers: { "x-jpmc-csrf-token": "NONE", "x-jpmc-channel": "id=C30", "channel-identifier": "C30", "channel-type": "WEB" },
     },
     citi: {

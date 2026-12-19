@@ -81,6 +81,5 @@ test("chase names cards from the page's own list when the account list does not"
   const read = (cardLabel, id) => cap("offers", { customerOffers: [{ offers: [{ offerStatusName: "NEW", merchantDetails: { merchantName: "Cafe" }, offerDisplayDetails: { offerHeaderText: "10% cash back" } }] }] },
     { cardLabel, headers: { "path-params": JSON.stringify({ primaryDigitalAccountIdentifierList: [id] }) } });
   const reads = [read("Freedom (...1111)", 1), read("Ink Business\u20262222", 2)];
-  assert.equal(chase.wantsCardMenu(reads), true);
   assert.deepEqual(plain(chase.parse(reads)).map(o => [o.card_name, o.card_last4]), [["Freedom", "1111"], ["Ink Business", "2222"]]);
 });
