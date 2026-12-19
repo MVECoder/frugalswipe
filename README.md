@@ -5,7 +5,7 @@
 - **Chrome extension** reads the offers pages in your own signed-in browser and posts the offers to the local service.
 - **Python service** on `127.0.0.1:8477` stores them in SQLite, polls Gmail every hour and serves the dashboard.
 
-> **Status:** the bank parsers are tested only against mocked pages. They have not yet been confirmed on live accounts.
+> **Status: early.** Confirmed on live accounts: Citi, Capital One, Capital One Shopping, Rakuten and Gmail. PayPal may miss some offers. Chase is being fixed. Amex and Bank of America are tested only against mocked pages.
 > This project is not affiliated with any bank. A bank's terms may restrict automated access, including reading pages with an extension. Check them and use it at your own risk.
 
 ## Install (Windows)
@@ -58,7 +58,7 @@ powershell -ExecutionPolicy Bypass -File scripts\uninstall-task.ps1
 | Capital One Shopping | The home page, scrolled for up to 6 minutes or until it adds no more |
 | PayPal | The offers on the Offers page, in a tab that is shown while it scans |
 | Rakuten | In-store offers, raised online rates and popular online stores; not every store |
-| Email | Issuer mails that name a merchant and a reward |
+| Gmail | Issuer mails that name a merchant and a reward |
 
 - **Check sign-ins** opens each ticked bank's offers page briefly and says whether you are signed in. Every scan checks this first, too.
 - Banks are scanned side by side. **Stop** ends one without touching the others.
