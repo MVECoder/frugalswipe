@@ -1,6 +1,6 @@
 # Changes
 
-## 0.6.0
+## 0.6.1
 
 - The extension works on its own: it stores the offers and has the dashboard. Python is needed only for Gmail and Google Sheets.
 - After updating, reload the extension and scan once. Offers stored by the older service are not taken over; its file `data/offers.db` is no longer used and can be deleted.

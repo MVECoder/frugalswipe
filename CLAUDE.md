@@ -16,7 +16,7 @@ Rules that must hold:
 - Only the service worker writes `data`, inside `serial()`.
 - `extension/config.js` is the only place for bank URLs, endpoints and selectors. Do not list one file in both
   `content_scripts` entries of the manifest: Chrome injects it only once per page.
-- The version is only in `extension/manifest.json`; releases come from a `v*` tag.
+- The version is only in `extension/manifest.json`; raise it with every change to the extension, or a loaded copy cannot be told from a new one; releases come from a `v*` tag.
 - The help window in `dashboard.html` must match the expiry rules and privacy behavior.
 
 Checks: `node --test "tests/*.test.js"` and `.venv\Scripts\python -m pytest -q`.
