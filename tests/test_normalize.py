@@ -2,7 +2,7 @@ from datetime import date
 
 import pytest
 
-from offers_agg.normalize import merchant_key, parse_date, parse_reward
+from cashback_hub.normalize import merchant_key, parse_date, parse_reward
 
 REF = date(2026, 12, 19)
 

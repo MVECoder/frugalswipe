@@ -1,8 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from offers_agg import config
-from offers_agg.api import create_app
+from cashback_hub import config
+from cashback_hub.api import create_app
 
 SECRET = {"X-Offers-Secret": "s3cret"}
 SAME = {"Origin": "http://127.0.0.1:8477"}

@@ -34,7 +34,7 @@ def _all_mail(imap) -> str:
 def poll(store, cfg: dict, connect=imaplib.IMAP4_SSL) -> dict:
     user, password = config.get_secret("gmail_user"), config.get_secret("gmail_app_password")
     if not user or not password:
-        raise NotConfigured("Gmail is not set up: run  python -m offers_agg set-gmail")
+        raise NotConfigured("Gmail is not set up: run  python -m cashback_hub set-gmail")
     counts = {"parsed": 0, "unparsed": 0, "ignored": 0, "offers": 0}
     known = store.known_emails()
     imap = connect("imap.gmail.com", 993, timeout=60)

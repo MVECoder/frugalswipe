@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Card Offers Collector (personal)",
+  "name": "Cashback Hub",
   "version": "0.1.0",
   "description": "Collects my own merchant offers from my signed-in bank pages and sends them to the offers service on this PC.",
   "minimum_chrome_version": "120",
@@ -16,7 +16,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Card offers"
+    "default_title": "Cashback Hub"
   },
   "content_scripts": [
     {

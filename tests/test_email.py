@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from offers_agg import config, gmail_poller
-from offers_agg.email_parser import parse_email
+from cashback_hub import config, gmail_poller
+from cashback_hub.email_parser import parse_email
 
 EML = Path(__file__).parent / "eml"
 

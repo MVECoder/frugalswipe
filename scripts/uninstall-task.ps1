@@ -1,6 +1,6 @@
 # Stops the service and removes the logon task. Data and saved secrets stay.
 [CmdletBinding(SupportsShouldProcess)]
-param([string]$TaskName = 'Offers Aggregator')
+param([string]$TaskName = 'Cashback Hub')
 $ErrorActionPreference = 'Stop'
 if ($PSCmdlet.ShouldProcess("scheduled task '$TaskName'", 'stop and remove')) {
     Stop-ScheduledTask -TaskName $TaskName

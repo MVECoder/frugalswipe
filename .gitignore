@@ -7,7 +7,7 @@
 !/requirements.txt
 !/requirements-dev.txt
 !/config.example.json
-!/offers_agg/
+!/cashback_hub/
 !/extension/
 !/scripts/
 !/tests/
