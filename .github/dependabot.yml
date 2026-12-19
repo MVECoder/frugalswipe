@@ -1,6 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: pip
+    versioning-strategy: increase-if-necessary # the files name minimum versions
     directory: /
     schedule: { interval: monthly }
     groups: { python: { patterns: ["*"] } }
