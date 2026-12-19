@@ -30,13 +30,28 @@
   };
 
   const paypal = OFFERS_BANKS.paypal = { ...store("paypal"),
-    parseDom: doc => finish([...doc.querySelectorAll(paypal.cfg.dom.tile)].map(card => {
-      const lines = texts(card), at = lines.findIndex(t => REWARD.test(t));
-      return { card_name: paypal.cfg.name, merchant: at > 0 ? lines[at - 1] : null, reward_text: lines[at], expires_on: lines.find(t => /\bexpires\b|days? left/i.test(t)) ?? null,
-        status: lines.some(t => /^saved$/i.test(t)) ? "added" : "available" };
-    })),
-    /** Which kinds of elements the page has (names only): signed-in pages can differ from the public one. */
-    describe: doc => `signed in: ${doc.querySelector(paypal.cfg.dom.state)?.textContent.match(/"isUserLoggedIn":\s*(\w+)/)?.[1] ?? "not stated"}; sections ${[...new Set([...doc.querySelectorAll("[data-cy]")].map(n => n.dataset.cy))].slice(0, 60).join(" ")}`,
+    parseDom(doc) {
+      const known = [...doc.querySelectorAll(paypal.cfg.dom.tile)].map(card => {
+        const lines = texts(card), at = lines.findIndex(t => REWARD.test(t));
+        return { merchant: at > 0 ? lines[at - 1] : null, reward_text: lines[at], expires_on: lines.find(t => /\bexpires\b|days? left/i.test(t)) ?? null,
+          status: lines.some(t => /^saved$/i.test(t)) ? "added" : "available" };
+      });
+      // Offers made for one person can come in other kinds of cards: anything that reads like an offer.
+      const names = new Set(known.map(o => o.merchant));
+      const others = offersLib.offersFromText(doc).filter(o => !names.has(o.merchant));
+      return finish([...known, ...others].map(o => ({ ...o, card_name: paypal.cfg.name })));
+    },
+    /** For the log: how the page is built around its rewards. Names of elements only, no text from the page. */
+    describe(doc) {
+      const name = n => n.tagName.toLowerCase() + (n.dataset.cy ? `[${n.dataset.cy}]` : "") + (n.dataset.testid ? `[${n.dataset.testid.replace(/\d{3,}/g, "#")}]` : "");
+      const path = n => { const out = []; for (let i = 0; n && i < 7; i++, n = n.parentElement) out.unshift(name(n)); return out.join(">"); };
+      const count = {};
+      for (const n of doc.querySelectorAll("body *")) if (!n.children.length && !/^(SCRIPT|STYLE)$/.test(n.tagName) && REWARD.test(n.textContent)) count[path(n)] = (count[path(n)] ?? 0) + 1;
+      const frames = [...doc.querySelectorAll("iframe")].map(f => { try { return new URL(f.src).host; } catch { return "no address"; } });
+      const shadows = [...doc.querySelectorAll("*")].filter(n => n.shadowRoot).map(n => n.tagName.toLowerCase());
+      return `signed in: ${doc.querySelector(paypal.cfg.dom.state)?.textContent.match(/"isUserLoggedIn":\s*(\w+)/)?.[1] ?? "not stated"}; cards ${doc.querySelectorAll(paypal.cfg.dom.tile).length}; `
+        + `rewards ${JSON.stringify(Object.entries(count).slice(0, 15))}; frames ${frames.join(" ")}; shadow ${[...new Set(shadows)].join(" ")}`;
+    },
     signedOut: doc => /"isUserLoggedIn":\s*false/.test(doc.querySelector(paypal.cfg.dom.state)?.textContent ?? ""),
   };
 

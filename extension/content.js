@@ -80,16 +80,18 @@
 
   const tiles = () => cfg.dom?.tile ? document.querySelectorAll(cfg.dom.tile).length : 0;
 
+  /** Scroll down a screen at a time, as a person would; at the bottom, wait for more until nothing new comes. */
   async function scrollForMore() {
     const count = () => { if (!cfg.capture) gather(document); return captures.length + tiles() + gathered.size; };
-    for (let idle = 0; idle < (cfg.scrollIdle ?? 4) && bank.more(captures);) {
+    const atBottom = () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 5;
+    for (let idle = 0, before = count(); idle < (cfg.scrollIdle ?? 4) && bank.more(captures);) {
       if (late()) { reachedEnd = false; return; }
-      const before = count();
-      if (idle) window.scrollBy(0, -window.innerHeight); // moving away and back asks the page again
-      await sleep(100);
-      window.scrollTo(0, document.documentElement.scrollHeight);
-      await sleep(900);
-      idle = count() === before ? idle + 1 : 0;
+      if (!atBottom()) { window.scrollBy(0, window.innerHeight * 0.8); await sleep(400); count(); if (!atBottom()) continue; }
+      window.dispatchEvent(new Event("scroll")); // a page already at its end hears no other scroll
+      await sleep(cfg.scrollWaitMs ?? 900);
+      const now = count();
+      idle = now === before ? idle + 1 : 0;
+      before = now;
     }
   }
 
@@ -174,6 +176,7 @@
     let offers = collect();
     if (!offers.length) offers = !cfg.capture ? [] : offersLib.offersFromText(document).map(o => ({ ...o, card_name: cfg.name, source_url: cfg.offersUrl }));
     if (offers.length) return offers;
+    if (cfg.capture && !captures.length) throw new Error("Signed out, or the page did not open"); // not even the page's own data
     throw new Error(signedOut() || refused() ? "Signed out" : `No offers found (${seen()})`);
   }
 
@@ -190,7 +193,8 @@
       message.complete = reachedEnd && !late() && !(cfg.foreground && document.hidden);
       message.note = reply.check ? undefined : note(offers);
     } catch (e) {
-      if (window !== top && !cfg.entry) return; // a helper frame without offers; the page itself reports
+      // A sign-in form can sit in a frame of the bank's page (Chase).
+      if (window !== top && !cfg.entry && !visible(document.querySelector("input[type='password']"))) return; // a helper frame without offers; the page itself reports
       message.error = e.message;
     }
     await chrome.runtime.sendMessage(message);

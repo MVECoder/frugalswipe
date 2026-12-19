@@ -74,7 +74,8 @@ globalThis.OFFERS_CONFIG = {
       // The page keeps adding offers while it is visible and scrolled.
       scroll: true,
       foreground: true,
-      scrollIdle: 20, // about 20 seconds without a new offer: the end
+      scrollWaitMs: 2500,
+      scrollIdle: 12, // 30 seconds at the bottom without a new offer: the end
       timeoutMin: 7,
     },
     paypal: {
@@ -84,7 +85,7 @@ globalThis.OFFERS_CONFIG = {
       dom: { tile: "[data-cy*='offer_card']:not([data-cy*='__']), section:has([data-cy*='auto_save']):not(:has(section))", state: "#client-data" },
       scroll: true,
       foreground: true, // a background tab got only the offers everyone sees
-      scrollIdle: 8,
+      scrollWaitMs: 1500,
     },
     rakuten: {
       name: "Rakuten",

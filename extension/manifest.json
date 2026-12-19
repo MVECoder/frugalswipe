@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FrugalSwipe",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Collects my own merchant offers from my signed-in bank and shopping pages and sends them to the offers service on this PC.",
   "minimum_chrome_version": "120",
   "permissions": [
