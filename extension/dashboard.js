@@ -1,12 +1,11 @@
 "use strict";
-const NAMES = { amex: "Amex", chase: "Chase", citi: "Citi", bofa: "Bank of America", capitalone: "Capital One",
-  capitaloneshopping: "Capital One Shopping", paypal: "PayPal", rakuten: "Rakuten", email: "Gmail" };
+const NAMES = { ...Object.fromEntries(Object.entries(OFFERS_CONFIG.banks).map(([key, bank]) => [key, bank.name])), email: "Gmail" };
 const STATUS = { available: "Not added", added: "Added", used: "Used", expired: "Expired" };
 const PORTALS = ["Capital One Shopping", "Rakuten online"]; // earned by shopping through the site, not linked to a card
 const isPortal = o => PORTALS.includes(o.card_name);
-const offersPage = source => source === "email" ? "https://mail.google.com/" : globalThis.OFFERS_CONFIG?.banks[source]?.offersUrl;
+const offersPage = source => source === "email" ? "https://mail.google.com/" : OFFERS_CONFIG.banks[source].offersUrl;
 const $ = id => document.getElementById(id);
-let offers = [], sort = { key: "expires_on", dir: 1 };
+let labeling = false, offers = [], sort = { key: "expires_on", dir: 1 };
 
 function el(tag, props = {}, ...children) { // textContent only: offer text is never parsed as HTML
   const node = Object.assign(document.createElement(tag), props);
@@ -28,38 +27,31 @@ function reward(o) {
   return o.reward_value < 100 ? `${upTo}${o.reward_value}X points` : `${upTo}${o.reward_value.toLocaleString("en-US")} points`;
 }
 
-async function getJson(url) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  return r.json();
-}
-const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+const send = message => chrome.runtime.sendMessage(message);
 
 async function load() {
-  try {
-    const [list, status, mail] = await Promise.all([getJson("/api/offers?include_expired=true"), getJson("/api/status"), getJson("/api/emails")]);
-    offers = list;
-    showSources(status.sources);
-    showMail(mail);
-    showVersion().catch(() => {}); // a service that is not restarted yet
-    fillCards();
-    render();
-  } catch (e) {
-    $("summary").textContent = "The offers service is not responding. Start it and reload this page.";
-  }
+  const { data = offersStore.empty(), settings, update = {}, log = [] } = await chrome.storage.local.get(["data", "settings", "update", "log"]);
+  offers = offersStore.list(data);
+  const { enabled, secret } = { ...OFFERS_CONFIG.settings, ...settings };
+  // A source that is switched off or not set up is shown only while it still has offers.
+  showSources(Object.keys(NAMES).map(source => offersStore.status(data, source, OFFERS_CONFIG.staleAfterHours))
+    .filter(s => s.count || (enabled[s.source] !== false && (s.source !== "email" || secret))));
+  showMail(data);
+  showVersion(update.latest);
+  $("log-lines").textContent = log.toReversed().join("\n");
+  fillCards();
+  render();
 }
 
 /** Today: the time. Earlier: the date. */
 const brief = iso => new Date(iso).toLocaleString("en-US", new Date(iso).toDateString() === new Date().toDateString()
   ? { hour: "numeric", minute: "2-digit" } : { month: "short", day: "numeric" });
 
-async function showVersion() {
-  const v = await getJson("/api/version");
-  $("version").textContent = `Version ${v.running}`;
-  const parts = v.files !== v.running ? ["New files are installed. Restart the service to use them."]
-    : v.newer ? [`Version ${v.newer} is available. `, el("a", { href: v.page, target: "_blank", rel: "noopener noreferrer", textContent: "What is new" }), ". To install it, run ", el("code", { textContent: "scripts\\update.ps1" }), "."] : [];
-  $("update").hidden = !parts.length;
-  $("update").replaceChildren(...parts);
+function showVersion(latest) {
+  const mine = chrome.runtime.getManifest().version, newer = latest && newerVersion(latest, mine);
+  $("version").textContent = `Version ${mine}`;
+  $("update").hidden = !newer;
+  if (newer) $("update").replaceChildren(`Version ${latest} is available. `, el("a", { href: OFFERS_CONFIG.releases.page + latest, target: "_blank", rel: "noopener noreferrer", textContent: "What is new and how to install it" }));
 }
 
 function showSources(sources) {
@@ -78,14 +70,19 @@ function showSources(sources) {
   }));
 }
 
-function showMail(mail) {
-  $("mail-count").textContent = mail.length;
-  $("mail-list").replaceChildren(...mail.map(m => {
+function showMail(data) {
+  const unread = Object.entries(data.emails).filter(([, m]) => m.outcome === "unparsed").sort(([, a], [, b]) => b.received.localeCompare(a.received));
+  $("mail").hidden = !unread.length;
+  $("mail-count").textContent = unread.length;
+  $("mail-list").replaceChildren(...unread.map(([id, m]) => {
     const dismiss = el("button", { type: "button", textContent: "Dismiss" });
-    dismiss.onclick = async () => { await post(`/api/emails/${m.gmail_id}/dismiss`); load(); };
+    dismiss.onclick = () => send({ type: "dismiss", id });
     return el("li", {}, el("a", { href: m.link, target: "_blank", rel: "noopener", textContent: m.subject || "(no subject)" }), " ",
       el("small", { textContent: `${m.sender}, ${when(m.received)} ` }), dismiss);
   }));
+  const ended = offersMail.ended(data).length;
+  if (!labeling) $("ended").hidden = !ended;
+  if (ended && !labeling) $("ended").firstElementChild.textContent = `The offers in ${ended} ${ended === 1 ? "email have" : "emails have"} all ended. Label ${ended === 1 ? "it" : "them"} "FrugalSwipe-Expired" to review and delete. `;
 }
 
 function fillCards() {
@@ -126,7 +123,7 @@ function row(o) {
     const used = o.status === "used";
     const b = el("button", { type: "button", textContent: used ? "Undo used" : "Mark used" });
     b.setAttribute("aria-label", `${b.textContent}: ${o.merchant}`);
-    b.onclick = async () => { b.disabled = true; await post(`/api/offers/${o.id}/status`, { status: used ? "added" : "used" }); load(); };
+    b.onclick = () => { b.disabled = true; send({ type: "mark", id: o.id, status: used ? "added" : "used" }); };
     action.append(b);
   }
   return el("tr", {},
@@ -146,7 +143,7 @@ function render() {
   $("summary").textContent = `${rows.length.toLocaleString("en-US")} shown`;
   for (const b of document.querySelectorAll(".count")) b.setAttribute("aria-pressed", $("source").value === b.dataset.source);
   $("empty").hidden = rows.length > 0;
-  $("empty").textContent = offers.length ? "No offers match these filters." : "No offers yet. Open the extension and press Scan all ticked, or set up Gmail.";
+  $("empty").textContent = offers.length ? "No offers match these filters." : "No offers yet. Open the extension and press Scan all ticked.";
   for (const th of document.querySelectorAll("th[data-key]")) {
     if (th.dataset.key === sort.key) th.setAttribute("aria-sort", sort.dir > 0 ? "ascending" : "descending");
     else th.removeAttribute("aria-sort");
@@ -164,8 +161,18 @@ const openHelp = () => { if (!$("help").open) $("help").showModal(); };
 $("help-open").onclick = openHelp;
 $("help-close").onclick = () => $("help").close();
 $("help").onclick = e => { if (e.target === $("help")) $("help").close(); }; // a click beside it
-$("help").onclose = () => { if (location.hash === "#help") history.replaceState(null, "", "/"); };
+$("help").onclose = () => { if (location.hash === "#help") history.replaceState(null, "", location.pathname); };
 if (location.hash === "#help") openHelp(); // the extension's "?"
+$("ended").lastElementChild.onclick = async event => {
+  labeling = event.target.disabled = true;
+  $("ended").firstElementChild.textContent = "Labeling...";
+  const { labeled, error } = await send({ type: "label" });
+  $("ended").firstElementChild.textContent = error ?? `${labeled} labeled "FrugalSwipe-Expired" in Gmail.`;
+  event.target.hidden = !error;
+  event.target.disabled = false;
+};
+$("log-copy").onclick = () => navigator.clipboard.writeText($("log-lines").textContent);
+let soon;
+chrome.storage.onChanged.addListener(changes => { if (changes.data || changes.settings || changes.update || changes.log) { clearTimeout(soon); soon = setTimeout(load, 200); } });
 load();
-setInterval(load, 5 * 60 * 1000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); }); // back from a scan
+send({ type: "tidy" }); // offers that ended since the last scan

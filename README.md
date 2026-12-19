@@ -2,46 +2,48 @@
 
 **Every card offer in one place.** One local list of the card-linked merchant offers on your own cards: Amex, Chase, Citi, Bank of America and Capital One, plus Capital One Shopping, PayPal, Rakuten and offers that arrive by email in Gmail. No hand entry, no running cost, and nothing leaves the PC unless you switch on the optional Google Sheet copy.
 
-- **Chrome extension** reads the offers pages in your own signed-in browser and posts the offers to the local service.
-- **Python service** on `127.0.0.1:8477` stores them in SQLite, polls Gmail every hour and serves the dashboard.
+- **Chrome extension:** reads the offers pages in your own signed-in browser, keeps the offers in that browser and shows them in its dashboard. It works on its own.
+- **Optional service (Windows, Python):** a small helper on `127.0.0.1:8477` that fetches issuer mails from Gmail and can copy the list to a Google Sheet. It keeps no offers.
 
 > **Status: early.** Confirmed on live accounts: Chase, Citi, Capital One, Capital One Shopping, Rakuten and Gmail. PayPal may miss some offers. Amex and Bank of America are tested only against mocked pages.
 > This project is not affiliated with any bank. A bank's terms may restrict automated access, including reading pages with an extension. Check them and use it at your own risk.
 
-## Install (Windows)
+## Install
 
-Needs Python 3.11+ and Chrome or Edge. Run these in PowerShell from the project folder.
+Needs Chrome or Edge 120 or newer.
 
-Download `frugalswipe-….zip` from the [latest release](https://github.com/MVECoder/frugalswipe/releases) and unpack it to a folder you will keep, or clone this repository.
+1. Download `frugalswipe-….zip` from the [latest release](https://github.com/MVECoder/frugalswipe/releases) and unpack it to a folder you will keep, or clone this repository.
+2. In `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the `extension` folder.
+3. Sign in to your banks as usual, open the extension, untick the sites you do not use, and press **Scan all ticked**. **Open dashboard** shows the list.
+
+Removing the extension deletes its stored offers. A new scan brings them back.
+
+## Gmail and Google Sheets (optional, Windows)
+
+Needs Python 3.11 or newer. Run these in PowerShell from the project folder.
 
 1. Set up Python:
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
    ```
-2. Start the service now and at every logon:
+2. Create a Gmail app password at <https://myaccount.google.com/apppasswords> (needs 2-Step Verification) and store it in Windows Credential Manager:
+   ```powershell
+   .venv\Scripts\python -m frugalswipe set-gmail
+   ```
+3. Start the service now and at every logon:
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts\install-task.ps1
    ```
-3. Print the secret the extension needs:
+4. Print the secret the extension needs, paste it in the popup under **Settings**, and press **Test**:
    ```powershell
    .venv\Scripts\python -m frugalswipe secret
    ```
-4. In `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the `extension` folder.
-5. Open the extension, paste the secret, and press **Test**. It should say "Connected."
-6. Sign in to your banks as usual, then press **Scan all ticked**, or **Scan** beside one bank. The dashboard is at <http://127.0.0.1:8477>.
 
-**Gmail (optional).** Create an app password at <https://myaccount.google.com/apppasswords> (needs 2-Step Verification), then run the command below. The password goes into Windows Credential Manager. The check runs every hour and with every **Scan all ticked**, and opens the mailbox read-only.
-```powershell
-.venv\Scripts\python -m frugalswipe set-gmail
-```
-To put the Gmail label `FrugalSwipe-Expired` on mails whose offers have all ended, so you can review and delete them yourself (add `--dry-run` to only list them):
-```powershell
-.venv\Scripts\python -m frugalswipe label-expired
-```
+Gmail is then checked every hour while the browser is open, and with every **Scan all ticked**. The mailbox is opened read-only. The dashboard also offers to put the Gmail label `FrugalSwipe-Expired` on mails whose offers have all ended, so you can review and delete them yourself.
 
-**Google Sheet (optional).** Create a Google Cloud service account with the Sheets API enabled, save its key as `data/service-account.json`, share a blank sheet with the account's email address, and put the sheet's ID in `config.json` as `"sheet_id"`. The first tab is overwritten after every poll.
+**Google Sheet.** Create a Google Cloud service account with the Sheets API enabled, save its key as `data/service-account.json`, share a blank sheet with the account's email address, and put the sheet's ID in `config.json` as `"sheet_id"`. The first tab is overwritten every hour.
 
-**Settings.** Copy `config.example.json` to `config.json` and keep only the lines you change. Restart the service afterwards. If you change the port, change it in the extension too.
+**Service settings.** Copy `config.example.json` to `config.json` and keep only the lines you change. Restart the service afterwards. If you change the port, change it in the popup too.
 
 To remove the logon task:
 ```powershell
@@ -50,11 +52,11 @@ powershell -ExecutionPolicy Bypass -File scripts\uninstall-task.ps1
 
 ## Update
 
-The dashboard and the popup say when a new version is out. To install it, run the command below. It downloads the newest release, or runs `git pull` in a clone, and restarts the service. Your offers, settings and saved passwords stay.
+The popup and the dashboard say when a new version is out. On Windows, the command below downloads the newest release, or runs `git pull` in a clone, and restarts the service if you use it. Your offers and settings stay.
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\update.ps1
 ```
-Then open the extension and press **Reload**.
+Anywhere else, unpack the new release over the same folder. Then open the popup and press **Reload**.
 
 ## What to expect
 
@@ -68,7 +70,7 @@ Then open the extension and press **Reload**.
 | Capital One Shopping | The home page, scrolled for up to 6 minutes or until it adds no more |
 | PayPal | The offers on the Offers page, in a tab that is shown while it scans |
 | Rakuten | In-store offers, raised online rates and popular online stores; not every store |
-| Gmail | Issuer mails that name a merchant and a reward |
+| Gmail (optional) | Issuer mails that name a merchant and a reward |
 
 - **Check sign-ins** opens each ticked bank's offers page briefly and says whether you are signed in. Every scan checks this first, too.
 - Banks are scanned side by side. **Stop** ends one without touching the others.
@@ -83,20 +85,21 @@ Then open the extension and press **Reload**.
 
 ## Privacy
 
+- Offers stay in your browser's storage on this PC. Nothing goes to a cloud service unless you set up the Google Sheet copy.
 - The extension never reads, stores or sends passwords, cookies, browser storage or authorization headers.
-- For Chase it reads one request header, `path-params`, which holds account identifiers and no credentials. It is used inside the page and never sent to the service.
-- The service accepts offers only with the shared secret, listens only on this PC, and refuses changes requested by other websites.
-- Once a day the service asks GitHub for the newest version number. The request holds no offer or account data. Set `"check_for_updates": false` in `config.json` to stop it.
-- Stored: merchant, reward, dates, card name and last four digits. Email subjects and senders are kept so unread ones can be linked.
+- For Chase it reads one request header, `path-params`, which holds account identifiers and no credentials. It is used inside the page and never stored.
+- Once a day it asks GitHub for the newest version number. The request holds no offer or account data. Switch it off in the popup's settings.
+- Stored: merchant, reward, dates, card name and last four digits. With Gmail: the subject, sender and date of issuer mails, never their text.
+- The optional service listens only on this PC, answers only calls with the shared secret, and fetches only mails from the senders in `extension/senders.json`.
 
 ## Fixing a broken bank
 
-The popup and the dashboard show the error per bank.
+The popup and the dashboard show the error per bank. The dashboard's **Log** has more.
 
 1. Open the bank's offers page, press F12, choose **Network**, filter by **Fetch/XHR**, and find the response that contains the offers.
 2. If its address changed, edit that bank's `capture` (and `urls`) in `extension/config.js`. Selectors are in the same place.
 3. If the field names changed, edit `extension/banks/<bank>.js`.
-4. Run `node --test tests/`, then press the reload arrow on `chrome://extensions`.
+4. Run the tests, then press the reload arrow on `chrome://extensions`.
 
 Never paste a real response into an issue or a test: it holds account data. Copy its shape and make up the values.
 
@@ -104,28 +107,24 @@ Never paste a real response into an issue or a test: it holds account data. Copy
 
 1. Add an entry to `extension/config.js`: `name`, `offersUrl`, `hosts`, `capture`, and `urls` if the scan needs its own requests.
 2. Add `extension/banks/<bank>.js` with `parse(captures)`, which returns `{merchant, reward_text, expires_on, status, card_name, card_last4}` per offer, and `followUps(captures)`, which returns the next read requests or `[]`.
-3. Add the host to both `content_scripts` entries in `extension/manifest.json`, and the new file to the second one.
-4. Add the source name in `frugalswipe/db.py` (`SOURCES`), `frugalswipe/api.py` (`OfferBatch`) and `frugalswipe/static/dashboard.js` (`NAMES`).
-5. Add a test with made-up data to `tests/banks.test.js`.
+3. Add the host to the first two `content_scripts` entries in `extension/manifest.json`, and the new file to the second one.
+4. Add a test with made-up data to `tests/banks.test.js`.
 
-For an email sender, add a line to `SENDERS` in `frugalswipe/email_parser.py` and a made-up `.eml` to `tests/eml`. To see what a saved mail parses to:
-```powershell
-.venv\Scripts\python -m frugalswipe parse-eml path\to\mail.eml
-```
+For an email sender, add a line to `extension/senders.json` and a made-up `.eml` to `tests/eml`, then run `python tests/test_gmail.py` to refresh `tests/mails.json`.
 
 ## Development
 
+Where things are: `extension/normalize.js` interprets rewards and dates, `merchants.js` the names, `email.js` the mails, `store.js` keeps the offers, `background.js` runs the scans. `frugalswipe/` is the optional service.
+
+```powershell
+node --test "tests/*.test.js"
+```
 ```powershell
 .venv\Scripts\python -m pip install -r requirements-dev.txt
 ```
 ```powershell
 .venv\Scripts\python -m pytest -q
 ```
-```powershell
-node --test tests/
-```
-
-`.venv\Scripts\python -m frugalswipe run --demo` starts the dashboard with made-up offers in a separate database.
 
 To publish a version: set it in `extension/manifest.json` (the only place), add its section to `CHANGELOG.md`, commit, and push a tag such as `v0.5.0`. GitHub runs the tests and publishes the release.
 

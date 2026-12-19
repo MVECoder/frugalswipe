@@ -1,4 +1,4 @@
-# Installs the newest release over this folder and restarts the service.
+# Installs the newest release over this folder and restarts the optional service, if it is used.
 # Data, config.json, .venv and saved secrets stay. In a git clone it runs "git pull" instead.
 # Add -WhatIf to see what would be done without changing anything.
 [CmdletBinding(SupportsShouldProcess)]
@@ -21,7 +21,7 @@ if (-not $clone) {
     if (-not $asset) { throw "Release $($release.tag_name) has no download." }
 }
 $what = if ($clone) { 'git pull' } else { "install $($release.tag_name) over $before" }
-if (-not $PSCmdlet.ShouldProcess($root, "$what and restart the service")) { return }
+if (-not $PSCmdlet.ShouldProcess($root, "$what")) { return }
 
 if (-not $clone) { # download and check before the service is stopped
     $temp = Join-Path ([IO.Path]::GetTempPath()) "frugalswipe-$([guid]::NewGuid())"
@@ -42,7 +42,7 @@ try {
         if ($LASTEXITCODE) { throw 'git pull failed.' }
     }
     else { Copy-Item (Join-Path $new '*') $root -Recurse -Force }
-    & (Join-Path $root 'scripts\setup.ps1')
+    if (Test-Path (Join-Path $root '.venv')) { & (Join-Path $root 'scripts\setup.ps1') }
 }
 finally {
     if ($task) { Start-ScheduledTask -TaskName $TaskName }
@@ -50,4 +50,3 @@ finally {
 }
 $after = (Get-Content $manifest -Raw | ConvertFrom-Json).version
 Write-Host "Version $after is installed. Open the extension and press Reload."
-if (-not $task) { Write-Host 'The service is not a logon task here: restart it yourself.' }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>FrugalSwipe</title>
 <style>
-  /* Same colors and controls as the dashboard (frugalswipe/static/dashboard.css). */
+  /* Same colors and controls as the dashboard (dashboard.css). */
   :root { color-scheme: light dark; --line: light-dark(#d9dde3, #3a4048); --dim: light-dark(#5b6470, #a0a8b3);
     --card: light-dark(#fff, #1e2227); --link: light-dark(#0b57a4, #8ab8f0); }
   * { box-sizing: border-box; }
@@ -30,7 +30,7 @@
   details { margin-top: 10px; }
   summary { cursor: pointer; color: var(--dim); }
   input[type=number] { width: 80px; }
-  input[type=password] { width: 230px; }
+  input[type=password] { width: 170px; }
   #message:empty { display: none; }
   #message { margin: 6px 0; color: var(--dim); }
   .row[hidden] { display: none; }
@@ -39,7 +39,7 @@
 </style>
 </head>
 <body>
-<header><h1>FrugalSwipe</h1><span><a id="dashboard" class="button" href="#" target="_blank">Open dashboard</a> <a id="help" class="button" href="#" target="_blank" aria-label="Help" title="Help">?</a></span></header>
+<header><h1>FrugalSwipe</h1><span><a class="button" href="dashboard.html" target="_blank">Open dashboard</a> <a class="button" href="dashboard.html#help" target="_blank" aria-label="Help" title="Help">?</a></span></header>
 <div id="update" class="row" role="status" hidden><span></span></div>
 <table>
   <thead><tr><th></th><th>Site</th><th>Last result</th><th></th></tr></thead>
@@ -50,8 +50,10 @@
   <summary>Settings</summary>
   <div class="row"><label><input id="schedule" type="checkbox"> Scan every</label>
     <input id="everyHours" type="number" min="1" max="168" aria-label="Hours between scans"> hours</div>
-  <div class="row"><label for="port">Service port</label><input id="port" type="number" min="1024" max="65535"></div>
-  <div class="row"><label for="secret">Secret</label><input id="secret" type="password" autocomplete="off"><button id="test" type="button">Test</button></div>
+  <div class="row"><label><input id="updates" type="checkbox"> Ask GitHub once a day for a new version</label></div>
+  <div class="row"><b>Gmail and Google Sheets</b> <small>(optional, needs the service: see the README)</small></div>
+  <div class="row"><label for="port">Port</label><input id="port" type="number" min="1024" max="65535">
+    <label for="secret">Secret</label><input id="secret" type="password" autocomplete="off"><button id="test" type="button">Test</button></div>
   <p id="message" role="status"></p>
 </details>
 <script src="config.js"></script>

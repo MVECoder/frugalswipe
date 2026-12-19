@@ -1,18 +1,11 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const DEFAULTS = { port: 8477, secret: "", enabled: {}, schedule: false, everyHours: 12 };
-let current = DEFAULTS;
+let current = OFFERS_CONFIG.settings;
 
 async function save(change) {
   current = { ...current, ...change };
   await chrome.storage.local.set({ settings: current });
   await chrome.runtime.sendMessage({ type: "settings" });
-  setLinks();
-}
-
-function setLinks() {
-  $("dashboard").href = `http://127.0.0.1:${current.port}/`;
-  $("help").href = `http://127.0.0.1:${current.port}/#help`;
 }
 
 function checkbox(label, checked, onchange) {
@@ -31,7 +24,7 @@ const when = at => new Date(at).toDateString() === new Date().toDateString()
 async function showBanks() {
   const { results = {} } = await chrome.storage.local.get("results");
   const { running = {} } = await chrome.storage.session.get("running");
-  $("banks").replaceChildren(...[...Object.entries(OFFERS_CONFIG.banks), ["email", { name: "Gmail", offersUrl: "https://mail.google.com/" }]].map(([key, bank]) => {
+  $("banks").replaceChildren(...[...Object.entries(OFFERS_CONFIG.banks), ...(current.secret ? [["email", { name: "Gmail", offersUrl: "https://mail.google.com/" }]] : [])].map(([key, bank]) => {
     const row = document.createElement("tr"), last = results[key];
     const cells = [0, 1, 2, 3].map(() => row.insertCell());
     cells[0].append(checkbox(`Include ${bank.name}`, current.enabled[key] !== false, on => save({ enabled: { ...current.enabled, [key]: on } })));
@@ -49,9 +42,8 @@ async function showBanks() {
 
 /** New files on this PC that Chrome has not loaded yet, or a newer release on GitHub. */
 async function showUpdate() {
-  const r = await fetch(`http://127.0.0.1:${current.port}/api/version`);
-  if (!r.ok) return;
-  const { files, newer, page } = await r.json(), mine = chrome.runtime.getManifest().version;
+  const mine = chrome.runtime.getManifest().version, { update = {} } = await chrome.storage.local.get("update");
+  const files = (await (await fetch(chrome.runtime.getURL("manifest.json"), { cache: "no-store" })).json()).version; // read from the folder
   const { running = {} } = await chrome.storage.session.get("running");
   let text, action;
   if (files !== mine) {
@@ -59,9 +51,9 @@ async function showUpdate() {
     action = Object.assign(document.createElement("button"), { type: "button", textContent: "Reload", disabled: Object.keys(running).length > 0 });
     action.title = action.disabled ? "Wait until the scans are done" : "";
     action.onclick = () => chrome.runtime.reload(); // Chrome reads the folder again
-  } else if (newer) {
-    text = `Version ${newer} is available.`;
-    action = Object.assign(document.createElement("a"), { href: page, target: "_blank", rel: "noopener noreferrer", textContent: "What is new" });
+  } else if (update.latest && newerVersion(update.latest, mine)) {
+    text = `Version ${update.latest} is available.`;
+    action = Object.assign(document.createElement("a"), { href: OFFERS_CONFIG.releases.page + update.latest, target: "_blank", rel: "noopener noreferrer", textContent: "What is new" });
   }
   $("update").hidden = !text;
   if (text) $("update").replaceChildren(Object.assign(document.createElement("span"), { textContent: text }), action);
@@ -76,18 +68,18 @@ $("test").onclick = async () => {
   } catch { $("message").textContent = "No answer. Is the service running?"; }
 };
 for (const id of ["port", "everyHours"]) $(id).onchange = () => $(id).checkValidity() && save({ [id]: Number($(id).value) });
-$("secret").onchange = () => save({ secret: $("secret").value.trim() });
+$("secret").onchange = async () => { await save({ secret: $("secret").value.trim() }); showBanks(); };
+$("updates").onchange = () => save({ updates: $("updates").checked });
 $("schedule").onchange = () => save({ schedule: $("schedule").checked });
 chrome.storage.onChanged.addListener(changes => { if (changes.results || changes.running) showBanks();
-  if (changes.running) showUpdate().catch(() => {});
+  if (changes.running) showUpdate();
 });
 
 (async () => {
-  current = { ...DEFAULTS, ...(await chrome.storage.local.get("settings")).settings };
+  current = { ...OFFERS_CONFIG.settings, ...(await chrome.storage.local.get("settings")).settings };
   for (const id of ["port", "everyHours", "secret"]) $(id).value = current[id];
   $("schedule").checked = current.schedule;
-  $("settings").open = !current.secret; // first use: the secret is needed
-  setLinks();
+  $("updates").checked = current.updates;
   showBanks();
-  showUpdate().catch(() => {}); // the service is not running
+  showUpdate();
 })();

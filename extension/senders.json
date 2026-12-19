@@ -1,0 +1,14 @@
+{
+  "keywords": ["cash back", "% back", "statement credit", "offer", "offers"],
+  "senders": [
+    {"domain": "capitaloneshopping.com", "card": "Capital One Shopping", "layout": "reward_first"},
+    {"domain": "capitalone.com", "card": "Capital One", "layout": "merchant_first"},
+    {"domain": "americanexpress.com", "card": "American Express", "layout": null},
+    {"domain": "aexp.com", "card": "American Express", "layout": null},
+    {"domain": "chase.com", "card": "Chase", "layout": null},
+    {"domain": "citi.com", "card": "Citi", "layout": null},
+    {"domain": "citibank.com", "card": "Citi", "layout": null},
+    {"domain": "bankofamerica.com", "card": "Bank of America", "layout": null},
+    {"domain": "bofa.com", "card": "Bank of America", "layout": null}
+  ]
+}

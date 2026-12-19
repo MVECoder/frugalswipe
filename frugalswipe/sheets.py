@@ -10,14 +10,14 @@ def enabled(cfg: dict) -> bool:
 
 
 def rows(offers: list[dict]) -> list[list]:
-    return [COLUMNS] + [["" if o[c] is None else o[c] for c in COLUMNS] for o in offers]
+    return [COLUMNS] + [["" if o.get(c) is None else o[c] for c in COLUMNS] for o in offers]
 
 
-def sync(store, cfg: dict) -> int:
+def write(offers: list[dict], cfg: dict) -> int:
     import gspread  # optional dependency
     client = gspread.service_account(filename=str(config.ROOT / cfg["sheet_service_account_file"]))
     sheet = client.open_by_key(cfg["sheet_id"]).sheet1
-    table = rows(store.offers())
+    table = rows(offers)
     sheet.clear()
     sheet.update(values=table, range_name="A1", value_input_option="RAW")  # RAW: text is never run as a formula
     return len(table) - 1

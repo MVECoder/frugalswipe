@@ -1,5 +1,13 @@
 # Changes
 
+## 0.6.0
+
+- The extension works on its own: it stores the offers and has the dashboard. Python is needed only for Gmail and Google Sheets.
+- After updating, reload the extension and scan once. Offers stored by the older service are not taken over; its file `data/offers.db` is no longer used and can be deleted.
+- The dashboard is opened from the popup. The old address, `http://127.0.0.1:8477`, no longer shows it.
+- The dashboard has a log, and a button that labels mails with ended offers in Gmail (was the `label-expired` command).
+- Fixed: dates such as "5 February 2027" were read as February 20.
+
 ## 0.5.0
 
 First public release. Early: see the status note in the README for what is confirmed on live accounts.

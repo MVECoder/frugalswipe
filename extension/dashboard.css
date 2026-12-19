@@ -56,3 +56,6 @@ td:nth-child(5), td:nth-child(7) { white-space: nowrap; }
 #update { margin: 14px 0 0; padding: 8px 12px; background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--link); border-radius: 8px; }
 #update[hidden] { display: none; }
 #version { color: var(--dim); margin-bottom: 0; }
+#mail[hidden], #ended[hidden] { display: none; }
+#ended, #log { margin-top: 16px; }
+#log pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 360px; overflow-y: auto; font-size: 12px; padding: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }

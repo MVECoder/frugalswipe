@@ -1,13 +1,10 @@
 // Run with:  node --test tests/
 // The bank data here is made up in the shape each bank's page uses. No real account data.
 const test = require("node:test"), assert = require("node:assert"), fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
+const { ext, load, plain } = require("./load.js");
 
-const ext = path.join(__dirname, "..", "extension");
-const context = vm.createContext({ URL, URLSearchParams, console, location: { href: "https://capitaloneoffers.com/feed?viewInstanceId=v1" } });
-for (const f of ["config.js", "lib.js", ...fs.readdirSync(path.join(ext, "banks")).map(f => `banks/${f}`)])
-  vm.runInContext(fs.readFileSync(path.join(ext, f), "utf8"), context, { filename: f });
+const context = load("config.js", "lib.js", ...fs.readdirSync(path.join(ext, "banks")).map(f => `banks/${f}`));
 const banks = vm.runInContext("OFFERS_BANKS", context);
-const plain = value => JSON.parse(JSON.stringify(value)); // objects from another vm context
 const cap = (kind, json, more = {}) => ({ kind, path: "/x", status: 200, request: null, headers: {}, json, ...more });
 
 test("every configured bank has a parser, and empty input is harmless", () => {

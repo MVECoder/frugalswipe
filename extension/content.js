@@ -140,7 +140,7 @@
     : v && typeof v === "object" ? depth > 3 ? "{}" : `{${Object.keys(v).slice(0, 30).map(k => `${/\d{3}/.test(k) ? "#" : k}:${shape(v[k], depth + 1)}`).join(",")}}`
     : v === null ? "null" : typeof v;
 
-  /** For the service's log, when a page is not laid out as expected. */
+  /** For the log, when a page is not laid out as expected. */
   function note(offers) {
     if (bank.describe) return bank.describe(document);
     const accounts = captures.find(c => c.kind === "accounts");

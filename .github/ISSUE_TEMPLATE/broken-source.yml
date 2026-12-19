@@ -28,7 +28,7 @@ body:
   - type: textarea
     id: log
     attributes:
-      label: Lines about this site in data\service.log
+      label: Lines about this site from the dashboard's Log
       description: Read them first and remove anything personal
       render: text
   - type: checkboxes

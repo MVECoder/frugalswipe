@@ -23,7 +23,7 @@ jobs:
         run: scripts\setup.ps1
       - run: .venv\Scripts\python -m pip install --quiet -r requirements-dev.txt
       - run: .venv\Scripts\python -m pytest -q
-      - run: node --test tests/banks.test.js
+      - run: node --test "tests/*.test.js"
       - name: Check every script for syntax errors
         shell: bash
-        run: for f in extension/*.js extension/banks/*.js frugalswipe/static/*.js; do node --check "$f" || exit 1; done
+        run: for f in extension/*.js extension/banks/*.js; do node --check "$f" || exit 1; done

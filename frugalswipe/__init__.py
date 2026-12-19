@@ -1,1 +1,1 @@
-"""Personal credit-card merchant-offer aggregator (localhost only)."""
+"""Optional helper for the FrugalSwipe extension: fetches issuer mails from Gmail and copies offers to a Google Sheet."""

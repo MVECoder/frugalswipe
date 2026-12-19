@@ -1,5 +1,5 @@
 /* Everything that changes when a bank changes its site: pages, endpoints, selectors, limits.
-   Loaded by the content script, the service worker and the popup.
+   Loaded by the content script, the service worker, the popup and the dashboard.
    If a bank moves to a new host, also add that host to manifest.json. */
 globalThis.OFFERS_CONFIG = {
   banks: {
@@ -108,8 +108,21 @@ globalThis.OFFERS_CONFIG = {
   requestGapMs: 700,    // pause between the scan's own requests
   scanTimeoutMin: 4,
   aliveMin: 0.5,        // how often to check that a scan is still on the bank's offers page (0.5 is Chrome's minimum)
+
+  settings: { port: 8477, secret: "", enabled: {}, schedule: false, everyHours: 12, updates: true }, // until changed in the popup
+  noExpiryDays: 30,     // an offer without an end date expires this long after it was last seen
+  purgeAfterDays: 30,   // expired and used offers are deleted this long after their end
+  staleAfterHours: 48,
+  logLines: 300,
+  releases: { api: "https://api.github.com/repos/MVECoder/frugalswipe/releases?per_page=20", page: "https://github.com/MVECoder/frugalswipe/releases/tag/v" },
 };
 
 /** Bank key for a hostname, or null. */
 globalThis.offersBankForHost = host => Object.keys(OFFERS_CONFIG.banks).find(key =>
   OFFERS_CONFIG.banks[key].hosts.some(h => h instanceof RegExp ? h.test(host) : h === host)) ?? null;
+
+/** "0.10.0" is newer than "0.9.0". */
+globalThis.newerVersion = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number), i = x.findIndex((n, k) => n !== (y[k] ?? 0)); return i >= 0 && x[i] > (y[i] ?? 0); };
+/** The newest version in GitHub's release list, pre-releases included, or null. */
+globalThis.newestRelease = releases => releases.filter(r => !r.draft).map(r => /^v(\d+\.\d+\.\d+)$/.exec(r.tag_name ?? "")?.[1]).filter(Boolean)
+  .reduce((best, v) => !best || newerVersion(v, best) ? v : best, null);

@@ -1,12 +1,11 @@
-/* Service worker: opens each bank in its own tab, collects what the content script found and
-   posts it to the local service. Scan state lives in storage because Chrome may stop this worker. */
-importScripts("config.js");
+/* Service worker: opens each bank in its own tab and stores what the content script found.
+   All state lives in storage because Chrome may stop this worker. */
+importScripts("config.js", "normalize.js", "merchants.js", "store.js", "email.js");
 
 const SIGNED_OUT = "Signed out", SILENT = "Signed out, or the page did not open";
 const needsSignIn = error => error === SIGNED_OUT || error === SILENT;
 
-const DEFAULTS = { port: 8477, secret: "", enabled: {}, schedule: false, everyHours: 12 };
-const settings = async () => ({ ...DEFAULTS, ...(await chrome.storage.local.get("settings")).settings });
+const settings = async () => ({ ...OFFERS_CONFIG.settings, ...(await chrome.storage.local.get("settings")).settings });
 /** Running scans: { bank: { tabs: [ids], check: only look whether the bank is signed in,
     front: needs the visible tab, waiting: until the bank in front is done } } */
 const running = async () => (await chrome.storage.session.get("running")).running ?? {};
@@ -22,61 +21,106 @@ async function note(bank, text, signedOut = false) {
   await chrome.storage.local.set({ results: { ...results, [bank]: { text, signedOut, at: Date.now() } } });
 }
 
-async function send(batch) {
+// --- what is stored ----------------------------------------------------------
+const load = async () => (await chrome.storage.local.get("data")).data ?? offersStore.empty();
+const save = data => chrome.storage.local.set({ data });
+
+/** The last lines of what happened, for the dashboard; never offer or account data. */
+let logging = Promise.resolve();
+const log = line => (logging = logging.then(async () => {
+  const { log = [] } = await chrome.storage.local.get("log");
+  await chrome.storage.local.set({ log: [...log, `${offersText.time().replace("T", " ")} ${line}`.slice(0, 4000)].slice(-OFFERS_CONFIG.logLines) });
+  if ((await settings()).secret) await service("POST", "/log", { line }).catch(() => {});
+}).catch(() => {}));
+
+/** Store what a scan found and show the result in the popup. */
+async function deliver(source, offers, error, details, complete = false) {
+  const data = await load(), line = offersStore.receive(data, { source, offers, error, complete }, OFFERS_CONFIG);
+  await save(data);
+  await note(source, data.sources[source].last_error ?? `${offers.length} offers`, needsSignIn(error));
+  log(line);
+  if (details) log(`${source} page: ${details}`);
+}
+
+// --- the optional service on this PC: Gmail and Google Sheets -------------------
+async function service(method, path, body) {
   const { port, secret } = await settings();
-  const r = await fetch(`http://127.0.0.1:${port}/offers`, {
-    method: "POST", headers: { "Content-Type": "application/json", "X-Offers-Secret": secret }, body: JSON.stringify(batch) });
-  if (!r.ok) throw new Error(r.status === 401 ? "the service refused the secret" : `the service answered ${r.status}`);
+  const r = await fetch(`http://127.0.0.1:${port}${path}`, { method, headers: { "X-Offers-Secret": secret, ...(body && { "Content-Type": "application/json" }) }, body: body && JSON.stringify(body) });
+  if (!r.ok) throw new Error(r.status === 401 ? "The service refused the secret" : r.status === 404 ? "The service is an older version: restart it" : `The service answered ${r.status}`);
   return r.json();
 }
 
-/** Deliver a result; if the service is down, keep the newest one per bank and retry later. */
-async function deliver(source, offers, error, details, complete = false) {
-  const batch = { source, offers, error: error ?? null, note: details ?? null, complete };
-  const { pending = {} } = await chrome.storage.local.get("pending");
-  try {
-    await send(batch);
-    delete pending[source];
-    await note(source, error ?? `${offers.length} offers`, needsSignIn(error));
-  } catch (e) {
-    if (offers.length || !pending[source]) pending[source] = batch;
-    await note(source, `Not saved yet: ${e.message}`);
-  }
-  await chrome.storage.local.set({ pending });
-}
-
-async function retryPending() {
-  const { pending = {} } = await chrome.storage.local.get("pending");
-  for (const { source, offers, error } of Object.values(pending)) await deliver(source, offers, error); // late, so not taken as complete
-}
-
-/** Have the service check Gmail, and wait for it outside the chain so the banks go on. */
+/** Have the service fetch new mails, and wait for it outside the chain so the banks go on. */
+let checkingMail = false;
 async function checkMail() {
-  const { port, secret } = await settings();
-  const ask = async method => {
-    const r = await fetch(`http://127.0.0.1:${port}/poll`, { method, headers: { "X-Offers-Secret": secret } });
-    if (!r.ok) throw new Error(r.status === 401 ? "The service refused the secret" : r.status === 404 ? "Restart the service first" : `The service answered ${r.status}`);
-    return r.json();
-  };
+  if (checkingMail) return;
+  checkingMail = true;
   const say = text => serial(() => note("email", text));
   try {
     await say("Checking...");
-    await ask("POST");
-    for (let i = 0; i < 90; i++) { // up to 3 minutes
+    await service("POST", "/mail", { known: Object.keys((await load()).emails) });
+    let state = { busy: true };
+    for (let i = 0; i < 150 && state.busy; i++) { // up to 5 minutes
       await new Promise(r => setTimeout(r, 2000));
-      const state = await ask("GET");
-      if (!state.busy) return await say(state.error ?? `${state.count} offers`);
+      state = await service("GET", "/mail");
     }
-    await say("Still checking in the service");
+    const error = state.busy ? "Gmail did not answer in time" : state.error;
+    const { senders } = await (await fetch(chrome.runtime.getURL("senders.json"))).json();
+    await serial(async () => {
+      const data = await load(), counts = offersMail.receive(data, state.mails ?? [], senders, state.days);
+      offersStore.markSource(data, "email", error);
+      offersStore.housekeeping(data, OFFERS_CONFIG);
+      await save(data);
+      await note("email", error ?? `${offersStore.status(data, "email", OFFERS_CONFIG.staleAfterHours).count} offers`);
+      log(`email: ${JSON.stringify(counts)}${error ? `; error: ${error}` : ""}`);
+    });
   } catch (e) { await say(e instanceof TypeError ? "The service is not running" : e.message); }
+  finally { checkingMail = false; }
+}
+
+/** Put the Gmail label on mails whose offers have all ended. */
+async function labelMails() {
+  const ids = offersMail.ended(await load());
+  for (let i = 0; i < ids.length; i += 25) {
+    const { labeled } = await service("POST", "/mail/label", { ids: ids.slice(i, i + 25) });
+    await serial(async () => {
+      const data = await load();
+      for (const id of labeled) if (data.emails[id]) data.emails[id].labeled = true;
+      await save(data);
+    });
+  }
+  return { labeled: ids.length };
+}
+
+async function copyToSheet() {
+  if (!(await service("GET", "/ping")).sheet) return;
+  const { rows } = await service("POST", "/sheet", { offers: offersStore.list(await load()).filter(o => o.status !== "expired") });
+  log(`sheet updated: ${rows} offers`);
+}
+
+// --- once an hour ------------------------------------------------------------
+async function hourly() {
+  await serial(async () => { const data = await load(); offersStore.housekeeping(data, OFFERS_CONFIG); await save(data); });
+  await checkForUpdate().catch(() => {}); // no connection: again in an hour
+  const { secret, enabled } = await settings();
+  if (!secret) return;
+  if (enabled.email !== false) await checkMail();
+  await copyToSheet().catch(e => log(`sheet: ${e.message}`));
+}
+
+/** Once a day, unless switched off: is there a newer release? A plain request for the public release list. */
+async function checkForUpdate() {
+  const { update = {} } = await chrome.storage.local.get("update");
+  if (chrome.runtime.getManifest().update_url || !(await settings()).updates || Date.now() - (update.at ?? 0) < 864e5) return; // a store keeps its own copies up to date
+  const r = await fetch(OFFERS_CONFIG.releases.api, { headers: { Accept: "application/vnd.github+json" } });
+  if (r.ok) await chrome.storage.local.set({ update: { at: Date.now(), latest: newestRelease(await r.json()) } });
 }
 
 /** Scan (or only check) the given banks side by side; one that is already running is left alone.
     Banks whose pages load offers only while visible take turns, as one tab can be in front. */
 async function start(banks, { manual = false, check = false } = {}) {
-  const { enabled } = await settings();
-  await retryPending();
-  if (!check && (banks ? banks.includes("email") : enabled.email !== false)) checkMail();
+  const { enabled, secret } = await settings();
+  if (!check && secret && (banks ? banks.includes("email") : enabled.email !== false)) checkMail();
   for (const bank of banks ?? Object.keys(OFFERS_CONFIG.banks).filter(b => enabled[b] !== false)) {
     const scans = await running(), cfg = OFFERS_CONFIG.banks[bank];
     if (!cfg || scans[bank]) continue;
@@ -142,7 +186,7 @@ async function applySchedule() {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  const tabId = sender.tab?.id, fromPopup = sender.url?.startsWith(chrome.runtime.getURL(""));
+  const tabId = sender.tab?.id, fromOwnPage = sender.url?.startsWith(chrome.runtime.getURL(""));
   const jobs = {
     async hello() {
       const scan = (await running())[message.bank];
@@ -152,10 +196,18 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     async offers() { await deliver(message.bank, message.offers, message.error); },
     async done() { if (bankOfTab(await running(), tabId) === message.bank) await finish(message.bank, message.offers, message.error, message.note, message.complete); },
     async signedOut() { const bank = bankOfTab(await running(), tabId); if (bank) await finish(bank, [], SIGNED_OUT); },
-    async scan() { if (fromPopup) await start(message.banks, { manual: true, check: message.check }); },
-    async stop() { if (fromPopup && await end(message.bank)) await note(message.bank, "Stopped"); },
-    async settings() { if (fromPopup) await applySchedule(); },
+    async scan() { if (fromOwnPage) await start(message.banks, { manual: true, check: message.check }); },
+    async stop() { if (fromOwnPage && await end(message.bank)) await note(message.bank, "Stopped"); },
+    async settings() { if (fromOwnPage) await applySchedule(); },
+    // From the dashboard:
+    async tidy() { const data = await load(); offersStore.housekeeping(data, OFFERS_CONFIG); await save(data); },
+    async mark() {
+      const data = await load(), offer = data.offers.find(o => o.id === message.id);
+      if (fromOwnPage && offer && ["available", "added", "used"].includes(message.status)) { offer.status = message.status; await save(data); }
+    },
+    async dismiss() { const data = await load(); if (fromOwnPage && data.emails[message.id]) { data.emails[message.id].outcome = "dismissed"; await save(data); } },
   };
+  if (message.type === "label" && fromOwnPage) { labelMails().then(reply, e => reply({ error: e.message })); return true; }
   if (!Object.hasOwn(jobs, message.type)) return false;
   serial(jobs[message.type]).then(reply, e => reply({ error: e.message }));
   return true;
@@ -175,7 +227,7 @@ chrome.tabs.onRemoved.addListener(id => serial(async () => {
   if (!tabs.length && await end(bank)) await note(bank, "Stopped: its tab was closed");
 }));
 
-chrome.alarms.onAlarm.addListener(alarm => serial(async () => {
+chrome.alarms.onAlarm.addListener(alarm => alarm.name === "hourly" ? hourly() : serial(async () => {
   const [kind, bank] = alarm.name.split(" ");
   if (kind === "scan") await start();
   if (kind === "timeout") await finish(bank, [], "Timed out");
@@ -185,6 +237,11 @@ chrome.alarms.onAlarm.addListener(alarm => serial(async () => {
 // A browser restart clears alarms in some Chrome versions and always ends a scan.
 chrome.runtime.onStartup.addListener(() => serial(async () => {
   if (!(await chrome.alarms.get("scan"))) await applySchedule();
-  await retryPending();
+  await startHourly();
 }));
-chrome.runtime.onInstalled.addListener(() => serial(applySchedule));
+const startHourly = async () => { if (!(await chrome.alarms.get("hourly"))) await chrome.alarms.create("hourly", { delayInMinutes: 1, periodInMinutes: 60 }); };
+chrome.runtime.onInstalled.addListener(() => serial(async () => {
+  await applySchedule();
+  await startHourly();
+  await chrome.storage.local.remove("pending"); // before 0.6.0: offers that waited for the service
+}));

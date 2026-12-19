@@ -1,0 +1,51 @@
+{
+ "amex_invented": {
+  "sender": "offers@member.americanexpress.com",
+  "name": "American Express",
+  "subject": "Your new Amex Offer",
+  "text": "\n\n\n\n\n\n\nAccount ending in: 00005\n\nSpend $100 or more, get a $20 statement credit at Sample Grill. Expires 1/31/2027.\n\n\n ",
+  "received": "2026-12-15T12:00:00"
+ },
+ "bofa_invented": {
+  "sender": "deals@ealerts.bankofamerica.com",
+  "name": "Bank of America",
+  "subject": "A cash back deal for you",
+  "text": "\n\n\n\n\n\n\nEarn 10% cash back, up to $5 at Sample Coffee. Expires 12/31/2026.\n\n\n ",
+  "received": "2026-12-15T12:00:00"
+ },
+ "capitalone_merchant_offers": {
+  "sender": "merchant-offers@message.capitalone.com",
+  "name": "Capital One | Sample Card",
+  "subject": "Get 6% back at Sample Laptops\u200c",
+  "text": "\n\n\n\n\n\n\nYour card ending in 0000\n\n6%\nback at Sample Laptops\n\n\n\nSample Pizza\n\n\n\n4% back\n\n\n\nSample Shoes\n\n\n\n$10 back\n\n\n\nYOU\u2019LL ALSO EARN\n\n5% cash back\n\nTerms apply.\n\n\n ",
+  "received": "2026-12-15T12:00:00"
+ },
+ "capitalone_shopping": {
+  "sender": "offers@capitaloneshopping.com",
+  "name": "Capital One Shopping",
+  "subject": "Up to 9% back at Sample Hardware",
+  "text": "\n\n\n\n\n\n\nToday's Top Offers\n\n\n\nUp to 9% back\n\n\n\nat Sample Hardware\n\n\n\nRewards offer ends on December 17, 2026\n\n\n\nUp to 13% back\n\n\n\nSample Garden\n\n\n\nUp to $45 back\n\n\n\nSample Wireless\n\n\n\nOffers end December 20, 2026\n\nView all offers\n\n\n ",
+  "received": "2026-12-15T12:00:00"
+ },
+ "chase_invented": {
+  "sender": "no-reply@e.chase.com",
+  "name": "Chase Offers",
+  "subject": "New offers for you",
+  "text": "\n\n\n\n\n\n\n$30 statement credit at Sample Market when you spend $150 or more. Offer ends Jan 15, 2027.\n\n\n ",
+  "received": "2026-12-15T12:00:00"
+ },
+ "citi_unreadable": {
+  "sender": "citi@info.citi.com",
+  "name": "Citi",
+  "subject": "A special offer is waiting",
+  "text": "\n\n\n\n\n\n\nSign on to see your offers and earn cash back.\n\n\n ",
+  "received": "2026-12-15T12:00:00"
+ },
+ "referral_ignored": {
+  "sender": "no-reply@e.chase.com",
+  "name": "Chase",
+  "subject": "Refer a friend and earn 100 cash back",
+  "text": "\n\n\n\n\n\n\nEarn $100 back at Sample Bank.\n\n\n ",
+  "received": "2026-12-15T12:00:00"
+ }
+}

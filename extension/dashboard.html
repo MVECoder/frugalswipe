@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FrugalSwipe</title>
-<link rel="stylesheet" href="/static/dashboard.css">
+<link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
 <header>
@@ -45,9 +45,15 @@
 </table>
 </div>
 <p id="empty" hidden></p>
-<details id="mail">
+<details id="mail" hidden>
   <summary>Emails that could not be read as an offer (<span id="mail-count">0</span>)</summary>
   <ul id="mail-list"></ul>
+</details>
+<p id="ended" hidden><span></span> <button type="button">Label them in Gmail</button></p>
+<details id="log">
+  <summary>Log</summary>
+  <p>What each scan did, newest first. It holds no offers and no account data. <button id="log-copy" type="button">Copy</button></p>
+  <pre id="log-lines"></pre>
 </details>
 <dialog id="help" aria-labelledby="help-title">
   <header><h2 id="help-title">How FrugalSwipe works</h2><button id="help-close" type="button">Close</button></header>
@@ -75,17 +81,21 @@
       <tr><td>Marked used</td><td>When you mark it</td></tr>
     </tbody>
   </table>
-  <p>They are deleted about 30 days later. Until then, choose <b>Expired</b> or <b>Used</b> in the status filter to see them. These are the standard times; <code>config.json</code> can change them. An offer that a bank withdraws early stays until its end date.</p>
+  <p>They are deleted about 30 days later. Until then, choose <b>Expired</b> or <b>Used</b> in the status filter to see them. An offer that a bank withdraws early stays until its end date.</p>
   <h3>Privacy</h3>
   <ul>
-    <li>Offers are stored only on this PC. Nothing is sent to a cloud service, unless you set up the optional Google Sheet copy.</li>
-    <li>Once a day the service asks GitHub for the newest version number. That request holds nothing about you or your offers. To stop it, set <code>check_for_updates</code> to <code>false</code> in <code>config.json</code>.</li>
+    <li>Offers are stored only in this browser. Nothing is sent to a cloud service, unless you set up the optional Google Sheet copy. Removing the extension deletes them.</li>
+    <li>Once a day the extension asks GitHub for the newest version number. That request holds nothing about you or your offers. You can switch it off in the popup's settings.</li>
     <li>The extension never reads passwords or cookies. It keeps a card's name and last four digits, never the full number.</li>
-    <li>If you set up Gmail, your mail is read on this PC and the password is kept in Windows Credential Manager.</li>
+    <li>Gmail is optional. If you set it up, a small service on this PC fetches only mails from card issuers, and the password is kept in Windows Credential Manager.</li>
   </ul>
   <p id="version"></p>
 </dialog>
-<script src="/sites.js"></script>
-<script src="/static/dashboard.js"></script>
+<script src="config.js"></script>
+<script src="normalize.js"></script>
+<script src="merchants.js"></script>
+<script src="store.js"></script>
+<script src="email.js"></script>
+<script src="dashboard.js"></script>
 </body>
 </html>
