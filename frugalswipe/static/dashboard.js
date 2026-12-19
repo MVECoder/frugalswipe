@@ -150,6 +150,12 @@ for (const th of document.querySelectorAll("th[data-key]")) th.firstElementChild
   sort = { key, dir: sort.key === key ? -sort.dir : bigFirst ? -1 : 1 };
   render();
 };
+const openHelp = () => { if (!$("help").open) $("help").showModal(); };
+$("help-open").onclick = openHelp;
+$("help-close").onclick = () => $("help").close();
+$("help").onclick = e => { if (e.target === $("help")) $("help").close(); }; // a click beside it
+$("help").onclose = () => { if (location.hash === "#help") history.replaceState(null, "", "/"); };
+if (location.hash === "#help") openHelp(); // the extension's "?"
 load();
 setInterval(load, 5 * 60 * 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); }); // back from a scan

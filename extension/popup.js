@@ -7,7 +7,12 @@ async function save(change) {
   current = { ...current, ...change };
   await chrome.storage.local.set({ settings: current });
   await chrome.runtime.sendMessage({ type: "settings" });
+  setLinks();
+}
+
+function setLinks() {
   $("dashboard").href = `http://127.0.0.1:${current.port}/`;
+  $("help").href = `http://127.0.0.1:${current.port}/#help`;
 }
 
 function checkbox(label, checked, onchange) {
@@ -60,6 +65,6 @@ chrome.storage.onChanged.addListener(changes => { if (changes.results || changes
   for (const id of ["port", "everyHours", "secret"]) $(id).value = current[id];
   $("schedule").checked = current.schedule;
   $("settings").open = !current.secret; // first use: the secret is needed
-  $("dashboard").href = `http://127.0.0.1:${current.port}/`;
+  setLinks();
   showBanks();
 })();

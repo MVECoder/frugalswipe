@@ -10,6 +10,7 @@
 <header>
   <h1>FrugalSwipe</h1>
   <p id="summary" role="status"></p>
+  <button id="help-open" type="button" aria-label="Help" title="Help">?</button>
 </header>
 <ul id="sources" aria-label="Sources"></ul>
 <div id="filters">
@@ -47,6 +48,40 @@
   <summary>Emails that could not be read as an offer (<span id="mail-count">0</span>)</summary>
   <ul id="mail-list"></ul>
 </details>
+<dialog id="help" aria-labelledby="help-title">
+  <header><h2 id="help-title">How FrugalSwipe works</h2><button id="help-close" type="button">Close</button></header>
+  <h3>Getting offers</h3>
+  <ul>
+    <li>Sign in to your banks in this browser, then press <b>Scan all ticked</b> in the extension. Untick the ones you do not use.</li>
+    <li>A scan covers only the login you are signed in to. With two logins at one bank, scan once for each.</li>
+    <li>Some tabs come to the front while they are scanned. Leave them there until they close.</li>
+    <li>It never adds an offer to a card. Do that on the bank's page; a merchant's name in the list is a link when its source gives one.</li>
+  </ul>
+  <h3>Reading the list</h3>
+  <ul>
+    <li>Offers are listed per card, because your cards can have different ones.</li>
+    <li>At the top, a count shows only that source, and a name opens its offers page. An orange edge means the last scan failed or is old. Its earlier offers are kept.</li>
+    <li><b>Shopping sites</b> are rates you earn by shopping through Capital One Shopping or Rakuten. They are not linked to a card.</li>
+    <li><b>Mark used</b> is your own note. The bank is not told.</li>
+  </ul>
+  <h3>When offers drop out</h3>
+  <table>
+    <thead><tr><th>Offer</th><th>Leaves the list</th></tr></thead>
+    <tbody>
+      <tr><td>With an end date</td><td>The day after it ends</td></tr>
+      <tr><td>Without an end date</td><td>30 days after a scan last saw it</td></tr>
+      <tr><td>Shopping site rate without an end date</td><td>When a complete scan no longer finds it</td></tr>
+      <tr><td>Marked used</td><td>When you mark it</td></tr>
+    </tbody>
+  </table>
+  <p>They are deleted about 30 days later. Until then, choose <b>Expired</b> or <b>Used</b> in the status filter to see them. These are the standard times; <code>config.json</code> can change them. An offer that a bank withdraws early stays until its end date.</p>
+  <h3>Privacy</h3>
+  <ul>
+    <li>Offers are stored only on this PC. Nothing is sent to a cloud service, unless you set up the optional Google Sheet copy.</li>
+    <li>The extension never reads passwords or cookies. It keeps a card's name and last four digits, never the full number.</li>
+    <li>If you set up Gmail, your mail is read on this PC and the password is kept in Windows Credential Manager.</li>
+  </ul>
+</dialog>
 <script src="/sites.js"></script>
 <script src="/static/dashboard.js"></script>
 </body>
