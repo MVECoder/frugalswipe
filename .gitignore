@@ -15,6 +15,7 @@
 !/extension/
 !/scripts/
 !/tests/
+!/docs/
 __pycache__/
 *.pyc
 node_modules/
