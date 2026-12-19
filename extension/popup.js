@@ -19,6 +19,10 @@ function checkbox(label, checked, onchange) {
 
 const send = message => chrome.runtime.sendMessage(message);
 
+/** Today: the time. Earlier: the date. */
+const when = at => new Date(at).toDateString() === new Date().toDateString()
+  ? new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : new Date(at).toLocaleDateString([], { month: "short", day: "numeric" });
+
 async function showBanks() {
   const { results = {} } = await chrome.storage.local.get("results");
   const { running = {} } = await chrome.storage.session.get("running");
@@ -29,7 +33,7 @@ async function showBanks() {
     cells[1].append(Object.assign(document.createElement("a"), { href: bank.offersUrl, target: "_blank", rel: "noopener", textContent: bank.name }));
     cells[2].textContent = last?.text ?? "Not scanned yet";
     if (last?.signedOut) cells[2].append(" ", Object.assign(document.createElement("a"), { href: bank.offersUrl, target: "_blank", textContent: "Sign in" }));
-    if (last) cells[2].append(Object.assign(document.createElement("small"), { textContent: new Date(last.at).toLocaleString() }));
+    if (last) cells[2].append(" ", Object.assign(document.createElement("small"), { textContent: when(last.at), title: new Date(last.at).toLocaleString() }));
     const button = Object.assign(document.createElement("button"), { type: "button", textContent: running[key] ? "Stop" : "Scan" });
     button.setAttribute("aria-label", `${button.textContent} ${bank.name}`);
     button.onclick = () => send(running[key] ? { type: "stop", bank: key } : { type: "scan", banks: [key] });
@@ -55,6 +59,7 @@ chrome.storage.onChanged.addListener(changes => { if (changes.results || changes
   current = { ...DEFAULTS, ...(await chrome.storage.local.get("settings")).settings };
   for (const id of ["port", "everyHours", "secret"]) $(id).value = current[id];
   $("schedule").checked = current.schedule;
+  $("settings").open = !current.secret; // first use: the secret is needed
   $("dashboard").href = `http://127.0.0.1:${current.port}/`;
   showBanks();
 })();

@@ -7,6 +7,7 @@
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const captures = [], waiting = new Map();
   let scanning = false, timer = null, nextId = 1, deadline = Infinity;
+  let reachedEnd = true; // false when a list was still growing as time ran out
   const late = () => Date.now() > deadline; // stop early enough to still report what was read
 
   // Whichever of hook.js and this script runs first, the hook gets its settings.
@@ -33,11 +34,12 @@
     window.postMessage({ offersHook: "request", id, request: req }, location.origin);
   });
 
-  const morePages = []; // further pages of a shopping site, read during a scan
+  const gathered = new Map(); // a shopping site's offers so far; its page may drop tiles that scroll away
+  const gather = page => { for (const o of bank.parseDom(page)) gathered.set(`${o.card_name}|${o.merchant}|${o.reward_text}`, o); };
   function collect() {
     const offers = bank.parse(captures);
-    if (bank.parseDom) offers.push(...bank.parseDom(document, offers.length > 0));
-    for (const page of morePages) offers.push(...bank.parseDom(page));
+    if (!cfg.capture) { gather(document); offers.push(...gathered.values()); }
+    else if (bank.parseDom) offers.push(...bank.parseDom(document, offers.length > 0));
     // The page's own address can contain session tokens, so the configured address is stored instead.
     return offers.map(o => ({ ...o, source_url: cfg.offersUrl }));
   }
@@ -79,9 +81,12 @@
   const tiles = () => cfg.dom?.tile ? document.querySelectorAll(cfg.dom.tile).length : 0;
 
   async function scrollForMore() {
-    const count = () => captures.length + tiles();
-    for (let i = 0, idle = 0; i < 80 && idle < 4 && !late() && bank.more(captures); i++) {
+    const count = () => { if (!cfg.capture) gather(document); return captures.length + tiles() + gathered.size; };
+    for (let idle = 0; idle < (cfg.scrollIdle ?? 4) && bank.more(captures);) {
+      if (late()) { reachedEnd = false; return; }
       const before = count();
+      if (idle) window.scrollBy(0, -window.innerHeight); // moving away and back asks the page again
+      await sleep(100);
       window.scrollTo(0, document.documentElement.scrollHeight);
       await sleep(900);
       idle = count() === before ? idle + 1 : 0;
@@ -104,7 +109,7 @@
     if (!reply.ok) throw new Error(`${new URL(url).pathname} answered ${reply.status}`);
     const page = new DOMParser().parseFromString(await reply.text(), "text/html");
     if (!bank.parseDom(page).length) throw new Error(`No offers found on ${new URL(url).pathname}`);
-    morePages.push(page);
+    gather(page);
   }
 
   const entryLink = () => document.querySelector(`iframe[src^="${cfg.entry.linkPrefix}"]`)
@@ -176,12 +181,13 @@
   chrome.runtime.sendMessage({ type: "hello", bank: bankKey }).then(async reply => {
     if (!reply?.scan) return;
     scanning = true;
-    deadline = Date.now() + (OFFERS_CONFIG.scanTimeoutMin - 1) * 60000;
+    deadline = Date.now() + ((cfg.timeoutMin ?? OFFERS_CONFIG.scanTimeoutMin) - 1) * 60000;
     const message = { type: "done", bank: bankKey, offers: [] };
     try {
       const offers = await scan(reply.check);
       if (!offers) return;
       message.offers = offers;
+      message.complete = reachedEnd && !late() && !(cfg.foreground && document.hidden);
       message.note = reply.check ? undefined : note(offers);
     } catch (e) {
       if (window !== top && !cfg.entry) return; // a helper frame without offers; the page itself reports

@@ -22,6 +22,7 @@ STATIC = Path(__file__).parent / "static"
 class OfferBatch(BaseModel):
     source: Literal["amex", "chase", "citi", "bofa", "capitalone", "capitaloneshopping", "paypal", "rakuten"]
     offers: list[dict[str, Any]] = Field(default_factory=list, max_length=20000)
+    complete: bool = False  # the scan reached the end of the site's list
     note: str | None = None  # page layout details for the log; never offer or account data
     error: str | None = None  # a failed scan: stored offers stay, the source shows "stale since"
 
@@ -110,7 +111,7 @@ def create_app(store: Store, cfg: dict, secret: str, background: bool = True) ->
         result = store.save_offers(batch.source, batch.offers, seen_at)
         if not error and batch.offers and result["skipped"] == len(batch.offers):
             error = f"all {result['skipped']} offers were unreadable"
-        if batch.source in STORES and batch.offers and not error:
+        if batch.source in STORES and batch.complete and batch.offers and not error:
             result["ended"] = store.retire_unseen(batch.source, seen_at)
         if batch.offers and all(o.get("card_last4") for o in batch.offers):
             store.drop_unnamed(batch.source)

@@ -71,15 +71,20 @@ globalThis.OFFERS_CONFIG = {
       offersUrl: "https://capitaloneshopping.com/",
       hosts: ["capitaloneshopping.com"],
       dom: { tile: "[data-test-merchant-name]", top: "button[aria-label^='View '][aria-label*=' offer - ']", signIn: "a[href='/sign-in']" },
+      // The page keeps adding offers while it is visible and scrolled.
       scroll: true,
+      foreground: true,
+      scrollIdle: 20, // about 20 seconds without a new offer: the end
+      timeoutMin: 7,
     },
     paypal: {
       name: "PayPal",
       offersUrl: "https://www.paypal.com/offers/",
       hosts: ["www.paypal.com"],
-      dom: { tile: "[data-cy*='offer_card']:not([data-cy*='__'])", state: "#client-data" },
+      dom: { tile: "[data-cy*='offer_card']:not([data-cy*='__']), section:has([data-cy*='auto_save']):not(:has(section))", state: "#client-data" },
       scroll: true,
       foreground: true, // a background tab got only the offers everyone sees
+      scrollIdle: 8,
     },
     rakuten: {
       name: "Rakuten",

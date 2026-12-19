@@ -55,14 +55,14 @@ powershell -ExecutionPolicy Bypass -File scripts\uninstall-task.ps1
 | Citi | Each card in the page's card menu |
 | Bank of America | All offers (they are per customer, not per card) |
 | Capital One | Up to 5 pages per card, plus the added ones |
-| Capital One Shopping | The offers on the home page |
+| Capital One Shopping | The home page, scrolled for up to 6 minutes or until it adds no more |
 | PayPal | The offers on the Offers page, in a tab that is shown while it scans |
 | Rakuten | In-store offers, raised online rates and popular online stores; not every store |
 | Email | Issuer mails that name a merchant and a reward |
 
 - **Check sign-ins** opens each ticked bank's offers page briefly and says whether you are signed in. Every scan checks this first, too.
 - Banks are scanned side by side. **Stop** ends one without touching the others.
-- A scan you start shows the Bank of America and PayPal tabs, because their offers load only while the page is visible. A scheduled scan runs in the background and gets only the first offers. Scan these two one at a time for the full list.
+- A scan you start shows the Bank of America, Capital One Shopping and PayPal tabs one after another, because their offers load only while the page is visible. A scheduled scan runs in the background and gets only the first offers. Leave such a tab in front until it closes.
 - Scheduled scans need the browser open and the bank session still signed in. Otherwise the source is marked stale and its stored offers stay.
 - It is read-only: it never adds an offer to a card. You do that on the bank's page.
 - An offer without a date expires 30 days after it was last seen. Expired offers are deleted after another 30 days.
