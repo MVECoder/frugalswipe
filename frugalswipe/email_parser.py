@@ -46,7 +46,7 @@ _PATTERNS = [re.compile(p, re.I) for p in (
     rf"(?P<r>{_AMT}\s+{_KIND}(?:,?\s+up\s+to\s+\$[\d,.]*\d)?)(?:\s+[^\n.]{{0,60}}?)?\s(?:at|from|with)\s+{_M}",
 )]
 _NOT_A_MERCHANT = re.compile(
-    r"^(?:any|all|select|your|the\s+provided|a|an|our|this|these|participating|eligible|checkout|no|each|least|up)\b|^\W*$|\$|%", re.I)
+    r"^(?:any|all|select|your|the\s+provided|a|an|our|this|these|participating|eligible|checkout|no|each|least|up|you|you'll|you've|you're)\b|^\W*$|\$|%", re.I)
 _REWARD_LINE = re.compile(rf"^(?:earn\s+)?({_AMT}\s+(?:cash\s+)?back)$", re.I)
 _SPEND_AFTER = re.compile(r"[^\n.]{0,40}?\bspend\s+\$[\d,.]*\d(?:\s+or\s+more|\+)?", re.I)
 _CARD = re.compile(
