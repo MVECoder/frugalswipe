@@ -25,6 +25,18 @@ OFFERS_BANKS.capitalone = (() => {
       return unique(rows, o => `${o.card_last4}|${o.merchant}|${o.reward_text}`);
     },
 
+    /** For the log: where in the feed the offers sit, to tell single offers from groups. Field names and counts only. */
+    describe(doc, captures) {
+      const count = {};
+      const walk = (v, path, parent) => {
+        if (v?.merchantTLD && v.buttonText) { const key = `${path}{${Object.keys(v).join(",")}} in {${parent}}`; count[key] = (count[key] ?? 0) + 1; }
+        else if (Array.isArray(v)) v.forEach(x => walk(x, `${path}[]`, parent));
+        else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, `${path}.${/\d{3}/.test(k) ? "#" : k}`, Object.keys(v).map(n => /\d{3}/.test(n) ? "#" : n).slice(0, 25).join(","));
+      };
+      for (const c of ok(captures, "feed")) walk(c.json.data, "data", "");
+      return `offers by place: ${JSON.stringify(count).slice(0, 3500)}`;
+    },
+
     followUps(captures) {
       if (!captures.some(c => c.kind === "accounts")) return [{ url: cfg.urls.accounts, headers: { Accept: "application/json" } }];
       const here = new URL(location.href).searchParams, next = [];

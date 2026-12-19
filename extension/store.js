@@ -90,6 +90,8 @@ globalThis.offersStore = (() => {
 
   /** Store what a scan (or plain browsing) read from one source. Returns a line for the log. */
   function receive(state, { source, offers, error, complete }, limits) {
+    // Opening a bank's page without a scan may not tell the card. Those offers are already listed under their cards.
+    if (state.offers.some(o => o.source === source && o.card_last4 && o.status !== "expired")) offers = offers.filter(o => !o || o.card_last4);
     const seenAt = time(), result = saveOffers(state, source, offers, seenAt);
     if (!error && offers.length && result.skipped === offers.length) error = `all ${result.skipped} offers were unreadable`;
     if (STORES.includes(source) && complete && offers.length && !error) result.ended = retireUnseen(state, source, seenAt);

@@ -123,7 +123,7 @@
 
   /** For the log, when a page is not laid out as expected. */
   function note(offers) {
-    if (bank.describe) return bank.describe(document);
+    if (bank.describe) return bank.describe(document, captures);
     const accounts = captures.find(c => c.kind === "accounts");
     if (!cfg.capture?.accounts || (offers.every(o => o.card_last4) && !visited)) return undefined;
     return `${visited ?? ""}; offers read for a known card ${captures.filter(c => c.headers?.["path-params"]).length} of ${captures.length}; ${seen()}; accounts ${accounts ? shape(accounts.json) : "not seen"}`;

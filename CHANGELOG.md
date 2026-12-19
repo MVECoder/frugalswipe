@@ -7,6 +7,7 @@
 - The dashboard is opened from the popup. The old address, `http://127.0.0.1:8477`, no longer shows it.
 - Rakuten is no longer scanned, because its terms prohibit automated collection. Open one of its offer pages and press **Read page** in the popup to store what is on it.
 - The dashboard has a log, and a button that labels mails with ended offers in Gmail (was the `label-expired` command).
+- Fixed: opening the Chase offers page without scanning listed its offers a second time, without a card.
 - Fixed: dates such as "5 February 2027" were read as February 20.
 
 ## 0.5.0

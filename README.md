@@ -5,7 +5,7 @@
 - **Chrome extension:** reads the offers pages in your own signed-in browser, keeps the offers in that browser and shows them in its dashboard. It works on its own.
 - **Optional service (Windows, Python):** a small helper on `127.0.0.1:8477` that fetches issuer mails from Gmail and can copy the list to a Google Sheet. It keeps no offers.
 
-> **Status: early.** Confirmed on live accounts: Chase, Citi, Capital One, Capital One Shopping, Rakuten and Gmail. PayPal may miss some offers. Amex and Bank of America are tested only against mocked pages.
+> **Status: early.** Confirmed on live accounts: Chase, Citi, Capital One, Capital One Shopping, PayPal, Rakuten and Gmail. Amex and Bank of America are tested only against mocked pages.
 > This project is not affiliated with any bank. A bank's terms may restrict automated access, including reading pages with an extension. Check them and use it at your own risk.
 
 ## Install

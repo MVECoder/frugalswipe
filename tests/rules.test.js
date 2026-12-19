@@ -114,6 +114,8 @@ test("offers without a card give way to named ones", () => {
   store.receive(state, { source: "chase", offers: [offer({ card_last4: null })] }, limits);
   store.receive(state, { source: "chase", offers: [offer({ card_last4: "1111" })] }, limits);
   assert.deepEqual(open(state).map(o => o.card_last4), ["1111"]);
+  store.receive(state, { source: "chase", offers: [offer({ card_last4: null })] }, limits); // the page was only opened
+  assert.deepEqual(open(state).map(o => o.card_last4), ["1111"]);
 });
 
 test("versions", () => {
