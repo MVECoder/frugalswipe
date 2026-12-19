@@ -82,4 +82,7 @@ test("chase names cards from the page's own list when the account list does not"
     { cardLabel, headers: { "path-params": JSON.stringify({ primaryDigitalAccountIdentifierList: [id] }) } });
   const reads = [read("Freedom (...1111)", 1), read("Ink Business\u20262222", 2)];
   assert.deepEqual(plain(chase.parse(reads)).map(o => [o.card_name, o.card_last4]), [["Freedom", "1111"], ["Ink Business", "2222"]]);
+  const preview = { ...reads[0], cardLabel: undefined };
+  assert.equal(chase.parse([preview, ...reads]).length, 2); // the overview's preview names no card
+  assert.equal(chase.parse([preview]).length, 1);
 });

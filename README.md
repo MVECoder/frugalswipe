@@ -5,7 +5,7 @@
 - **Chrome extension** reads the offers pages in your own signed-in browser and posts the offers to the local service.
 - **Python service** on `127.0.0.1:8477` stores them in SQLite, polls Gmail every hour and serves the dashboard.
 
-> **Status: early.** Confirmed on live accounts: Citi, Capital One, Capital One Shopping, Rakuten and Gmail. PayPal may miss some offers. Chase is being fixed. Amex and Bank of America are tested only against mocked pages.
+> **Status: early.** Confirmed on live accounts: Chase, Citi, Capital One, Capital One Shopping, Rakuten and Gmail. PayPal may miss some offers. Amex and Bank of America are tested only against mocked pages.
 > This project is not affiliated with any bank. A bank's terms may restrict automated access, including reading pages with an extension. Check them and use it at your own risk.
 
 ## Install (Windows)

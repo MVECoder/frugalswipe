@@ -31,7 +31,9 @@ OFFERS_BANKS.chase = (() => {
           card_name: card?.name ?? "Chase", card_last4: card?.last4 ?? null,
         };
       }).filter(o => o.merchant);
-      return unique(rows, o => `${o.card_last4}|${o.merchant}|${o.reward_text}`);
+      // The overview shows a few of the same offers without saying for which card.
+      const named = rows.filter(o => o.card_last4);
+      return unique(named.length ? named : rows, o => `${o.card_last4}|${o.merchant}|${o.reward_text}`);
     },
 
     /** Open each card's offers in the page when the account list did not name them all.
