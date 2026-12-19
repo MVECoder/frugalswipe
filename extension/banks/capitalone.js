@@ -47,7 +47,7 @@ OFFERS_BANKS.capitalone = (() => {
         return { ...card, status, merchant: node.querySelector("img")?.getAttribute("alt")?.replace(/\s+(In-Store|Online)$/i, ""),
           reward_text: texts.find(t => /\d\s*%|\$\d|\dx\b|miles/i.test(t)), expires_on: texts.find(t => /days? left|expires|tomorrow|today/i.test(t)) };
       };
-      const heading = [...doc.querySelectorAll("h1, h2, h3")].find(h => h.textContent.trim() === cfg.dom.addedHeading);
+      const heading = [...doc.querySelectorAll("h1, h2, h3")].find(h => h.textContent.trim().startsWith(cfg.dom.addedHeading));
       const added = [...(heading?.closest("section")?.querySelectorAll(cfg.dom.inner) ?? [])].map(n => read(n, "added"));
       const feed = haveFeed ? [] : [...doc.querySelectorAll(`${cfg.dom.tile} ${cfg.dom.inner}`)].map(n => read(n, "available"));
       return [...feed, ...added].filter(o => o.merchant && o.reward_text);

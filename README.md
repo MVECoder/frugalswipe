@@ -54,7 +54,7 @@ powershell -ExecutionPolicy Bypass -File scripts\uninstall-task.ps1
 | Chase | Every card |
 | Citi | Each card in the page's card menu |
 | Bank of America | All offers (they are per customer, not per card) |
-| Capital One | Up to 5 pages per card, plus the added ones |
+| Capital One | Up to 5 pages per card, plus the added ones of the card the page shows |
 | Capital One Shopping | The home page, scrolled for up to 6 minutes or until it adds no more |
 | PayPal | The offers on the Offers page, in a tab that is shown while it scans |
 | Rakuten | In-store offers, raised online rates and popular online stores; not every store |
