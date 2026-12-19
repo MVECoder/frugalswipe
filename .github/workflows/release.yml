@@ -1,0 +1,28 @@
+name: Release
+on:
+  push: { tags: ["v*"] }
+permissions:
+  contents: read
+jobs:
+  test:
+    uses: ./.github/workflows/tests.yml
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - name: Build and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          test "$version" = "$(jq -r .version extension/manifest.json)" || { echo "The tag and extension/manifest.json differ"; exit 1; }
+          awk -v v="$version" '$0 == "## " v {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          grep -q . notes.md || { echo "CHANGELOG.md has no section for $version"; exit 1; }
+          git archive --format=zip --prefix=frugalswipe/ -o "frugalswipe-$version.zip" HEAD
+          case "$version" in 0.*) pre=--prerelease ;; *) pre= ;; esac
+          gh release create "$TAG" "frugalswipe-$version.zip" --verify-tag --title "FrugalSwipe $version" --notes-file notes.md $pre

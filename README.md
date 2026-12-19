@@ -12,6 +12,8 @@
 
 Needs Python 3.11+ and Chrome or Edge. Run these in PowerShell from the project folder.
 
+Download `frugalswipe-….zip` from the [latest release](https://github.com/MVECoder/frugalswipe/releases) and unpack it to a folder you will keep, or clone this repository.
+
 1. Set up Python:
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
@@ -46,6 +48,14 @@ To remove the logon task:
 powershell -ExecutionPolicy Bypass -File scripts\uninstall-task.ps1
 ```
 
+## Update
+
+The dashboard and the popup say when a new version is out. To install it, run the command below. It downloads the newest release, or runs `git pull` in a clone, and restarts the service. Your offers, settings and saved passwords stay.
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\update.ps1
+```
+Then open the extension and press **Reload**.
+
 ## What to expect
 
 | Source | What is read |
@@ -76,6 +86,7 @@ powershell -ExecutionPolicy Bypass -File scripts\uninstall-task.ps1
 - The extension never reads, stores or sends passwords, cookies, browser storage or authorization headers.
 - For Chase it reads one request header, `path-params`, which holds account identifiers and no credentials. It is used inside the page and never sent to the service.
 - The service accepts offers only with the shared secret, listens only on this PC, and refuses changes requested by other websites.
+- Once a day the service asks GitHub for the newest version number. The request holds no offer or account data. Set `"check_for_updates": false` in `config.json` to stop it.
 - Stored: merchant, reward, dates, card name and last four digits. Email subjects and senders are kept so unread ones can be linked.
 
 ## Fixing a broken bank
@@ -115,6 +126,8 @@ node --test tests/
 ```
 
 `.venv\Scripts\python -m frugalswipe run --demo` starts the dashboard with made-up offers in a separate database.
+
+To publish a version: set it in `extension/manifest.json` (the only place), add its section to `CHANGELOG.md`, commit, and push a tag such as `v0.5.0`. GitHub runs the tests and publishes the release.
 
 ## Similar projects
 

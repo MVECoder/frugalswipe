@@ -5,6 +5,7 @@
   "stale_after_hours": 48,
   "no_expiry_days": 30,
   "purge_after_days": 30,
+  "check_for_updates": true,
   "sheet_id": "",
   "sheet_service_account_file": "data/service-account.json"
 }

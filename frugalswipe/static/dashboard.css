@@ -53,3 +53,6 @@ td:nth-child(5), td:nth-child(7) { white-space: nowrap; }
 #help ul { margin: 0; padding-left: 20px; }
 #help li { margin: 4px 0; }
 #help th, #help td { padding: 5px 12px 5px 0; white-space: normal; }
+#update { margin: 14px 0 0; padding: 8px 12px; background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--link); border-radius: 8px; }
+#update[hidden] { display: none; }
+#version { color: var(--dim); margin-bottom: 0; }

@@ -41,6 +41,7 @@ async function load() {
     offers = list;
     showSources(status.sources);
     showMail(mail);
+    showVersion().catch(() => {}); // a service that is not restarted yet
     fillCards();
     render();
   } catch (e) {
@@ -51,6 +52,15 @@ async function load() {
 /** Today: the time. Earlier: the date. */
 const brief = iso => new Date(iso).toLocaleString("en-US", new Date(iso).toDateString() === new Date().toDateString()
   ? { hour: "numeric", minute: "2-digit" } : { month: "short", day: "numeric" });
+
+async function showVersion() {
+  const v = await getJson("/api/version");
+  $("version").textContent = `Version ${v.running}`;
+  const parts = v.files !== v.running ? ["New files are installed. Restart the service to use them."]
+    : v.newer ? [`Version ${v.newer} is available. `, el("a", { href: v.page, target: "_blank", rel: "noopener noreferrer", textContent: "What is new" }), ". To install it, run ", el("code", { textContent: "scripts\\update.ps1" }), "."] : [];
+  $("update").hidden = !parts.length;
+  $("update").replaceChildren(...parts);
+}
 
 function showSources(sources) {
   $("sources").replaceChildren(...sources.map(s => {

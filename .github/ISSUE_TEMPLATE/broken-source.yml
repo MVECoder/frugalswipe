@@ -1,0 +1,40 @@
+name: A bank or shopping site does not work
+description: A scan fails, or offers are missing or wrong
+title: "[site]: "
+labels: [source]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public. Do not paste a bank's real response, account or card numbers, names, web addresses from a signed-in page, or the extension secret.** Check screenshots for the same.
+  - type: dropdown
+    id: source
+    attributes:
+      label: Site
+      options: [Amex, Chase, Citi, Bank of America, Capital One, Capital One Shopping, PayPal, Rakuten, Gmail]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: At the bottom of the dashboard's ? window
+    validations: { required: true }
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened
+      description: The message in the popup, and what you expected instead
+    validations: { required: true }
+  - type: textarea
+    id: log
+    attributes:
+      label: Lines about this site in data\service.log
+      description: Read them first and remove anything personal
+      render: text
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed all account data, names, secrets and signed-in web addresses
+          required: true

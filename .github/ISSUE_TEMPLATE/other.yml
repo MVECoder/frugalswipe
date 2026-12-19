@@ -1,0 +1,15 @@
+name: Something else
+description: Another problem, or an idea
+body:
+  - type: markdown
+    attributes:
+      value: "**This page is public. Do not include account data, names, passwords or the extension secret.**"
+  - type: textarea
+    id: text
+    attributes:
+      label: What is it about?
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version, if it is a problem

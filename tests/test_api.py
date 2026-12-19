@@ -64,3 +64,24 @@ def test_gmail_check_needs_the_secret(client):
     assert client.post("/poll").status_code == 401 and client.get("/poll").status_code == 401
     assert client.post("/poll", headers=SECRET).json() == {"busy": True}
     assert client.get("/poll", headers=SECRET).json() == {"busy": True, "error": None, "count": 0}
+
+
+def test_version_names_only_a_newer_release(client, monkeypatch):
+    from frugalswipe import updates
+    mine = updates.installed()
+    assert client.get("/api/version").json() == {"running": mine, "files": mine, "newer": None, "page": None}
+    tags = [{"tag_name": t} for t in ("v0.9.0", "v0.10.0", "nightly", None)] + [{"tag_name": "v9.0.0", "draft": True}]
+    assert updates.newest(tags) == "0.10.0" and updates.newest([]) is None
+
+
+def test_update_check_is_daily_and_can_be_off(store, monkeypatch):
+    from frugalswipe import updates
+    from frugalswipe.api import Worker
+    asked = []
+    monkeypatch.setattr(updates, "latest", lambda: asked.append(1) or "99.0.0")
+    Worker(store, {**config.DEFAULTS, "check_for_updates": False})._updates()
+    assert not asked
+    worker = Worker(store, config.DEFAULTS)
+    worker._updates()
+    worker._updates()
+    assert len(asked) == 1 and worker.latest == "99.0.0"

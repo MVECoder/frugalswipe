@@ -12,6 +12,7 @@
   <p id="summary" role="status"></p>
   <button id="help-open" type="button" aria-label="Help" title="Help">?</button>
 </header>
+<p id="update" role="status" hidden></p>
 <ul id="sources" aria-label="Sources"></ul>
 <div id="filters">
   <input id="search" type="search" placeholder="Search merchant" aria-label="Search merchant">
@@ -78,9 +79,11 @@
   <h3>Privacy</h3>
   <ul>
     <li>Offers are stored only on this PC. Nothing is sent to a cloud service, unless you set up the optional Google Sheet copy.</li>
+    <li>Once a day the service asks GitHub for the newest version number. That request holds nothing about you or your offers. To stop it, set <code>check_for_updates</code> to <code>false</code> in <code>config.json</code>.</li>
     <li>The extension never reads passwords or cookies. It keeps a card's name and last four digits, never the full number.</li>
     <li>If you set up Gmail, your mail is read on this PC and the password is kept in Windows Credential Manager.</li>
   </ul>
+  <p id="version"></p>
 </dialog>
 <script src="/sites.js"></script>
 <script src="/static/dashboard.js"></script>

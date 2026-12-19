@@ -33,11 +33,14 @@
   input[type=password] { width: 230px; }
   #message:empty { display: none; }
   #message { margin: 6px 0; color: var(--dim); }
+  .row[hidden] { display: none; }
+  #update { margin: 10px 0 0; padding: 6px 10px; background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--link); border-radius: 8px; justify-content: space-between; }
   .row { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
 </style>
 </head>
 <body>
 <header><h1>FrugalSwipe</h1><span><a id="dashboard" class="button" href="#" target="_blank">Open dashboard</a> <a id="help" class="button" href="#" target="_blank" aria-label="Help" title="Help">?</a></span></header>
+<div id="update" class="row" role="status" hidden><span></span></div>
 <table>
   <thead><tr><th></th><th>Site</th><th>Last result</th><th></th></tr></thead>
   <tbody id="banks"></tbody>

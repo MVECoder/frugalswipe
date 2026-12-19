@@ -2,6 +2,7 @@
 import hmac
 import logging
 import threading
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
@@ -12,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import gmail_poller, sheets
+from . import gmail_poller, sheets, updates
 from .db import STORES, Store, now
 
 log = logging.getLogger(__name__)
@@ -39,6 +40,7 @@ class Worker(threading.Thread):
         self.store, self.cfg = store, cfg
         self.wake, self.stopping, self.busy = threading.Event(), False, False
         self.mail_error = None
+        self.latest, self.asked = None, None
 
     def run(self):
         while not self.stopping:
@@ -63,7 +65,7 @@ class Worker(threading.Thread):
             log.exception("gmail poll failed")
             self.store.mark_source("email", f"Gmail poll failed: {type(exc).__name__}: {exc}")
             self.mail_error = "Gmail check failed"
-        for step in (self._housekeeping, self._sheet):
+        for step in (self._housekeeping, self._sheet, self._updates):
             try:
                 step()
             except Exception:
@@ -77,8 +79,17 @@ class Worker(threading.Thread):
             log.info("sheet updated: %d offers", sheets.sync(self.store, self.cfg))
 
 
+    def _updates(self):
+        """Once a day; after a failure, again with the next cycle."""
+        if self.cfg["check_for_updates"] and (self.asked is None or time.monotonic() - self.asked > 86400):
+            try:
+                self.latest, self.asked = updates.latest(), time.monotonic()
+            except (OSError, ValueError) as exc:
+                log.info("no answer about updates: %s", exc)
+
+
 def create_app(store: Store, cfg: dict, secret: str, background: bool = True) -> FastAPI:
-    worker = Worker(store, cfg)
+    worker, running = Worker(store, cfg), updates.installed()
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -149,6 +160,14 @@ def create_app(store: Store, cfg: dict, secret: str, background: bool = True) ->
     @app.get("/api/status")
     def get_status():
         return {"sources": store.source_status(cfg["stale_after_hours"])}
+
+    @app.get("/api/version")
+    def version():
+        """running: this service. files: what is on disk now. newer: a release on GitHub, if there is a newer one."""
+        files, newer = updates.installed(), worker.latest
+        if not newer or updates.key(newer) <= updates.key(files):
+            newer = None
+        return {"running": running, "files": files, "newer": newer, "page": updates.page(newer) if newer else None}
 
     @app.get("/api/emails")
     def get_emails(outcome: Literal["unparsed", "ignored"] = "unparsed"):

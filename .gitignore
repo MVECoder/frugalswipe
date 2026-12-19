@@ -1,7 +1,11 @@
 # Allow-list: everything is ignored unless named here.
 /*
 !/.gitignore
+!/.gitattributes
+!/.github/
 !/README.md
+!/CHANGELOG.md
+!/SECURITY.md
 !/LICENSE
 !/CLAUDE.md
 !/requirements.txt

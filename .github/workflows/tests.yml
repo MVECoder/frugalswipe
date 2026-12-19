@@ -1,0 +1,29 @@
+name: Tests
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v7
+        with: { python-version: "${{ matrix.python }}" }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Install as a user would
+        shell: powershell
+        run: scripts\setup.ps1
+      - run: .venv\Scripts\python -m pip install --quiet -r requirements-dev.txt
+      - run: .venv\Scripts\python -m pytest -q
+      - run: node --test tests/banks.test.js
+      - name: Check every script for syntax errors
+        shell: bash
+        run: for f in extension/*.js extension/banks/*.js frugalswipe/static/*.js; do node --check "$f" || exit 1; done

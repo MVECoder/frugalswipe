@@ -11,6 +11,7 @@ Rules that must hold:
 - No real account data, tokens or personal mail in the repo. Test data is made up.
 - Merchant display names come only from `frugalswipe/merchants.py`; the stored name stays as the source gave it.
 - Reward and date wording is interpreted only in `frugalswipe/normalize.py`; bank parsers just pick out fields.
+- The repo is public: every push is. The version is only in `extension/manifest.json`; releases come from a `v*` tag.
 - `extension/config.js` is the only place for bank URLs, endpoints and selectors. Do not list one file in both
   `content_scripts` entries of the manifest: Chrome injects it only once per page.
 

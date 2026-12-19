@@ -47,6 +47,26 @@ async function showBanks() {
   }));
 }
 
+/** New files on this PC that Chrome has not loaded yet, or a newer release on GitHub. */
+async function showUpdate() {
+  const r = await fetch(`http://127.0.0.1:${current.port}/api/version`);
+  if (!r.ok) return;
+  const { files, newer, page } = await r.json(), mine = chrome.runtime.getManifest().version;
+  const { running = {} } = await chrome.storage.session.get("running");
+  let text, action;
+  if (files !== mine) {
+    text = `Version ${files} is installed. Chrome still uses ${mine}.`;
+    action = Object.assign(document.createElement("button"), { type: "button", textContent: "Reload", disabled: Object.keys(running).length > 0 });
+    action.title = action.disabled ? "Wait until the scans are done" : "";
+    action.onclick = () => chrome.runtime.reload(); // Chrome reads the folder again
+  } else if (newer) {
+    text = `Version ${newer} is available.`;
+    action = Object.assign(document.createElement("a"), { href: page, target: "_blank", rel: "noopener noreferrer", textContent: "What is new" });
+  }
+  $("update").hidden = !text;
+  if (text) $("update").replaceChildren(Object.assign(document.createElement("span"), { textContent: text }), action);
+}
+
 $("scan").onclick = () => send({ type: "scan" });
 $("check").onclick = () => send({ type: "scan", check: true });
 $("test").onclick = async () => {
@@ -58,7 +78,9 @@ $("test").onclick = async () => {
 for (const id of ["port", "everyHours"]) $(id).onchange = () => $(id).checkValidity() && save({ [id]: Number($(id).value) });
 $("secret").onchange = () => save({ secret: $("secret").value.trim() });
 $("schedule").onchange = () => save({ schedule: $("schedule").checked });
-chrome.storage.onChanged.addListener(changes => { if (changes.results || changes.running) showBanks(); });
+chrome.storage.onChanged.addListener(changes => { if (changes.results || changes.running) showBanks();
+  if (changes.running) showUpdate().catch(() => {});
+});
 
 (async () => {
   current = { ...DEFAULTS, ...(await chrome.storage.local.get("settings")).settings };
@@ -67,4 +89,5 @@ chrome.storage.onChanged.addListener(changes => { if (changes.results || changes
   $("settings").open = !current.secret; // first use: the secret is needed
   setLinks();
   showBanks();
+  showUpdate().catch(() => {}); // the service is not running
 })();
