@@ -240,7 +240,12 @@ chrome.runtime.onStartup.addListener(() => serial(async () => {
   await startHourly();
 }));
 const startHourly = async () => { if (!(await chrome.alarms.get("hourly"))) await chrome.alarms.create("hourly", { delayInMinutes: 1, periodInMinutes: 60 }); };
-chrome.runtime.onInstalled.addListener(() => serial(async () => {
+chrome.runtime.onInstalled.addListener(({ previousVersion }) => serial(async () => {
+  if (previousVersion && newerVersion("0.6.2", previousVersion)) { // Capital One offers were stored under names made from web addresses; a scan brings them back
+    const data = await load();
+    data.offers = data.offers.filter(o => o.source !== "capitalone" || o.status === "used");
+    await save(data);
+  }
   await applySchedule();
   await startHourly();
   await chrome.storage.local.remove("pending"); // before 0.6.0: offers that waited for the service

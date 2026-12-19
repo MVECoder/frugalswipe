@@ -71,6 +71,8 @@ test("capital one follows the cursor for each account", () => {
   assert.match(plain(capitalone.followUps([accounts, feed("c2")]))[0].url, /cursor=c2/);
   assert.equal(capitalone.followUps([accounts, feed("c2"), feed(null)]).length, 0);
   assert.deepEqual(plain(capitalone.parse([accounts, feed(null)])), [{ merchant: "Sample Store", reward_text: "Up to 5% back", expires_on: null, status: "available", card_name: "Venture", card_last4: "7777" }]);
+  const group = cap("feed", { data: [{ type: "group", tiles: [{ merchantTLD: "sb.example", merchantDisplayName: "Sample Burgers", buttonText: "Spend $5, earn $5" }] }], cursor: null }, { path: "/feed/a%2F1" });
+  assert.deepEqual(plain(capitalone.parse([accounts, group])).map(o => o.merchant), ["Sample Burgers"]);
 });
 
 test("chase names cards from the page's own list when the account list does not", () => {

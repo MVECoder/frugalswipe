@@ -19,7 +19,7 @@ OFFERS_BANKS.capitalone = (() => {
       const byId = new Map(accounts(captures).map(a => [a.accountReferenceId, a]));
       const rows = ok(captures, "feed").flatMap(c => tiles(c.json.data).map(t => {
         const account = byId.get(accountOf(c));
-        return { merchant: pick(t, "merchantName") ?? fromDomain(t.merchantTLD), reward_text: t.buttonText, expires_on: pick(t, "expirationDate"),
+        return { merchant: pick(t, "merchantDisplayName") ?? fromDomain(t.merchantTLD), reward_text: t.buttonText, expires_on: pick(t, "expirationDate"),
           status: "available", card_name: pick(account, "productName") ?? "Capital One", card_last4: last4(account?.last4) };
       }));
       return unique(rows, o => `${o.card_last4}|${o.merchant}|${o.reward_text}`);
