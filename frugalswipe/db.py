@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from .merchants import display_names, same_merchant
 from .normalize import clean, merchant_key, num, parse_date, parse_reward
 
 SOURCES = ("amex", "chase", "citi", "bofa", "capitalone", "capitaloneshopping", "paypal", "rakuten", "email")
@@ -143,8 +144,10 @@ class Store:
     def offers(self, include_expired: bool = False) -> list[dict]:
         where = "" if include_expired else "WHERE status <> 'expired'"
         with self.connect() as con:
-            rows = con.execute(f"SELECT * FROM offers {where} ORDER BY expires_on IS NULL, expires_on, merchant COLLATE NOCASE")
-            return [{k: r[k] for k in r.keys() if k not in ("base_key", "expired_at")} for r in rows]
+            rows = con.execute(f"SELECT * FROM offers {where} ORDER BY expires_on IS NULL, expires_on, merchant COLLATE NOCASE").fetchall()
+            names = display_names(con.execute("SELECT DISTINCT merchant, source FROM offers").fetchall())
+        return [{k: r[k] for k in r.keys() if k not in ("base_key", "expired_at")}
+                | {"merchant": names[same_merchant(r["merchant"])], "merchant_as_given": r["merchant"]} for r in rows]
 
     def source_status(self, stale_after_hours: int = 48) -> list[dict]:
         limit = (datetime.now() - timedelta(hours=stale_after_hours)).isoformat(timespec="seconds")

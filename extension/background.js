@@ -50,11 +50,33 @@ async function retryPending() {
   for (const { source, offers, error } of Object.values(pending)) await deliver(source, offers, error); // late, so not taken as complete
 }
 
+/** Have the service check Gmail, and wait for it outside the chain so the banks go on. */
+async function checkMail() {
+  const { port, secret } = await settings();
+  const ask = async method => {
+    const r = await fetch(`http://127.0.0.1:${port}/poll`, { method, headers: { "X-Offers-Secret": secret } });
+    if (!r.ok) throw new Error(r.status === 401 ? "The service refused the secret" : r.status === 404 ? "Restart the service first" : `The service answered ${r.status}`);
+    return r.json();
+  };
+  const say = text => serial(() => note("email", text));
+  try {
+    await say("Checking...");
+    await ask("POST");
+    for (let i = 0; i < 90; i++) { // up to 3 minutes
+      await new Promise(r => setTimeout(r, 2000));
+      const state = await ask("GET");
+      if (!state.busy) return await say(state.error ?? `${state.count} offers`);
+    }
+    await say("Still checking in the service");
+  } catch (e) { await say(e instanceof TypeError ? "The service is not running" : e.message); }
+}
+
 /** Scan (or only check) the given banks side by side; one that is already running is left alone.
     Banks whose pages load offers only while visible take turns, as one tab can be in front. */
 async function start(banks, { manual = false, check = false } = {}) {
   const { enabled } = await settings();
   await retryPending();
+  if (!check && (banks ? banks.includes("email") : enabled.email !== false)) checkMail();
   for (const bank of banks ?? Object.keys(OFFERS_CONFIG.banks).filter(b => enabled[b] !== false)) {
     const scans = await running(), cfg = OFFERS_CONFIG.banks[bank];
     if (!cfg || scans[bank]) continue;

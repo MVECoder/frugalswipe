@@ -26,7 +26,7 @@ const when = at => new Date(at).toDateString() === new Date().toDateString()
 async function showBanks() {
   const { results = {} } = await chrome.storage.local.get("results");
   const { running = {} } = await chrome.storage.session.get("running");
-  $("banks").replaceChildren(...Object.entries(OFFERS_CONFIG.banks).map(([key, bank]) => {
+  $("banks").replaceChildren(...[...Object.entries(OFFERS_CONFIG.banks), ["email", { name: "Gmail", offersUrl: "https://mail.google.com/" }]].map(([key, bank]) => {
     const row = document.createElement("tr"), last = results[key];
     const cells = [0, 1, 2, 3].map(() => row.insertCell());
     cells[0].append(checkbox(`Include ${bank.name}`, current.enabled[key] !== false, on => save({ enabled: { ...current.enabled, [key]: on } })));
@@ -34,7 +34,7 @@ async function showBanks() {
     cells[2].textContent = last?.text ?? "Not scanned yet";
     if (last?.signedOut) cells[2].append(" ", Object.assign(document.createElement("a"), { href: bank.offersUrl, target: "_blank", textContent: "Sign in" }));
     if (last) cells[2].append(" ", Object.assign(document.createElement("small"), { textContent: when(last.at), title: new Date(last.at).toLocaleString() }));
-    const button = Object.assign(document.createElement("button"), { type: "button", textContent: running[key] ? "Stop" : "Scan" });
+    const button = Object.assign(document.createElement("button"), { type: "button", textContent: running[key] ? "Stop" : key === "email" ? "Check" : "Scan" });
     button.setAttribute("aria-label", `${button.textContent} ${bank.name}`);
     button.onclick = () => send(running[key] ? { type: "stop", bank: key } : { type: "scan", banks: [key] });
     cells[3].append(button);

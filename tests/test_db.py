@@ -79,3 +79,12 @@ def test_shopping_site_rate_ends_when_no_longer_listed(store):
 def test_offers_without_a_card_give_way_to_named_ones(store):
     store.save_offers("chase", [offer(card_last4=None), offer(card_last4="1111")])
     assert store.drop_unnamed("chase") == 1 and [o["card_last4"] for o in store.offers()] == ["1111"]
+
+
+def test_one_name_per_merchant(store):
+    store.save_offers("capitalone", [offer(merchant=m) for m in ("1800contacts", "Homedepot", "Thenorthface", "Att", "Samplestore")])
+    store.save_offers("rakuten", [offer(merchant=m) for m in ("1-800 Contacts", "The Home Depot")])
+    store.save_offers("citi", [offer(merchant="homedepot.com"), offer(merchant="sampleshop.com")])
+    names = [(o["merchant_as_given"], o["merchant"]) for o in store.offers()]
+    assert dict(names) == {"1800contacts": "1-800 Contacts", "1-800 Contacts": "1-800 Contacts", "Homedepot": "The Home Depot", "The Home Depot": "The Home Depot",
+                           "homedepot.com": "The Home Depot", "Thenorthface": "The North Face", "Att": "AT&T", "Samplestore": "Samplestore", "sampleshop.com": "Sampleshop"}

@@ -58,3 +58,9 @@ def test_every_bank_in_the_list_has_an_address(client):
     assert sites.status_code == 200 and "javascript" in sites.headers["content-type"]
     for source in SOURCES:
         assert source == "email" or f"    {source}: {{" in sites.text
+
+
+def test_gmail_check_needs_the_secret(client):
+    assert client.post("/poll").status_code == 401 and client.get("/poll").status_code == 401
+    assert client.post("/poll", headers=SECRET).json() == {"busy": True}
+    assert client.get("/poll", headers=SECRET).json() == {"busy": True, "error": None, "count": 0}

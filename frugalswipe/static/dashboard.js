@@ -1,6 +1,6 @@
 "use strict";
 const NAMES = { amex: "Amex", chase: "Chase", citi: "Citi", bofa: "Bank of America", capitalone: "Capital One",
-  capitaloneshopping: "Capital One Shopping", paypal: "PayPal", rakuten: "Rakuten", email: "Email" };
+  capitaloneshopping: "Capital One Shopping", paypal: "PayPal", rakuten: "Rakuten", email: "Gmail" };
 const STATUS = { available: "Not added", added: "Added", used: "Used", expired: "Expired" };
 const PORTALS = ["Capital One Shopping", "Rakuten online"]; // earned by shopping through the site, not linked to a card
 const isPortal = o => PORTALS.includes(o.card_name);
@@ -48,13 +48,23 @@ async function load() {
   }
 }
 
+/** Today: the time. Earlier: the date. */
+const brief = iso => new Date(iso).toLocaleString("en-US", new Date(iso).toDateString() === new Date().toDateString()
+  ? { hour: "numeric", minute: "2-digit" } : { month: "short", day: "numeric" });
+
 function showSources(sources) {
   $("sources").replaceChildren(...sources.map(s => {
-    let note = "not connected yet";
-    if (s.last_ok && !s.stale) note = `updated ${when(s.last_ok)}`;
-    else if (s.stale) note = s.last_ok ? `stale since ${when(s.last_ok)}` : "never succeeded";
-    if (s.last_error) note += ` (${s.last_error})`;
-    return el("li", { className: s.stale ? "stale" : "" }, el("b", {}, el("a", { href: offersPage(s.source), target: "_blank", rel: "noopener noreferrer", textContent: NAMES[s.source] }), ` ${s.count} `), el("small", { textContent: note }));
+    const name = NAMES[s.source], out = /^signed out/i.test(s.last_error || "");
+    const problem = s.last_error ? (out ? "Signed out" : s.source === "email" ? "Last check failed" : "Last scan failed") : s.stale ? "Out of date" : "";
+    const notes = [problem, s.last_ok ? `${problem ? "From" : "Updated"} ${brief(s.last_ok)}` : problem ? "" : "Not scanned yet"].filter(Boolean);
+    const count = el("button", { type: "button", className: "count", textContent: s.count.toLocaleString("en-US"), title: `Show only ${name}` });
+    count.setAttribute("aria-label", `${s.count} offers, show only ${name}`);
+    count.setAttribute("aria-pressed", $("source").value === s.source);
+    count.dataset.source = s.source;
+    count.onclick = () => { $("source").value = $("source").value === s.source ? "" : s.source; render(); };
+    return el("li", { className: problem ? "stale" : s.last_ok ? "" : "never", title: [s.last_error, s.last_ok && `Last good scan ${when(s.last_ok)}`].filter(Boolean).join("\n") },
+      el("a", { href: offersPage(s.source), target: "_blank", rel: "noopener noreferrer", textContent: name }), count,
+      ...notes.map(textContent => el("small", { textContent })));
   }));
 }
 
@@ -75,9 +85,10 @@ function fillCards() {
 }
 
 function visible() {
-  const q = $("search").value.trim().toLowerCase(), source = $("source").value, card = $("card").value, status = $("status").value;
+  const plain = s => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""); // "1800contacts" finds "1-800 Contacts"
+  const q = plain($("search").value), source = $("source").value, card = $("card").value, status = $("status").value;
   const rows = offers.filter(o =>
-    (!q || o.merchant.toLowerCase().includes(q)) && (!source || o.source === source) && (!card || cardLabel(o) === card) &&
+    (!q || plain(o.merchant).includes(q) || plain(o.merchant_as_given).includes(q)) && (!source || o.source === source) && (!card || cardLabel(o) === card) &&
     (!status || (status === "open" ? ["available", "added"].includes(o.status) : o.status === status)) &&
     (!$("soon").checked || (o.expires_on && daysLeft(o.expires_on) >= 0 && daysLeft(o.expires_on) <= 7)));
   $("portal-count").textContent = `(${rows.filter(isPortal).length})`;
@@ -122,7 +133,8 @@ function row(o) {
 function render() {
   const rows = visible().sort(compare);
   $("rows").replaceChildren(...rows.map(row));
-  $("summary").textContent = `${rows.length} shown`;
+  $("summary").textContent = `${rows.length.toLocaleString("en-US")} shown`;
+  for (const b of document.querySelectorAll(".count")) b.setAttribute("aria-pressed", $("source").value === b.dataset.source);
   $("empty").hidden = rows.length > 0;
   $("empty").textContent = offers.length ? "No offers match these filters." : "No offers yet. Open the extension and press Scan all ticked, or set up Gmail.";
   for (const th of document.querySelectorAll("th[data-key]")) {
@@ -138,15 +150,6 @@ for (const th of document.querySelectorAll("th[data-key]")) th.firstElementChild
   sort = { key, dir: sort.key === key ? -sort.dir : bigFirst ? -1 : 1 };
   render();
 };
-$("poll").onclick = async () => {
-  $("poll").disabled = true;
-  await post("/api/poll");
-  for (let i = 0; i < 60; i++) {
-    await new Promise(r => setTimeout(r, 1500));
-    if (!(await getJson("/api/status")).polling) break;
-  }
-  $("poll").disabled = false;
-  load();
-};
 load();
 setInterval(load, 5 * 60 * 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); }); // back from a scan

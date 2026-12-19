@@ -38,6 +38,7 @@ class Worker(threading.Thread):
         super().__init__(daemon=True, name="worker")
         self.store, self.cfg = store, cfg
         self.wake, self.stopping, self.busy = threading.Event(), False, False
+        self.mail_error = None
 
     def run(self):
         while not self.stopping:
@@ -54,11 +55,14 @@ class Worker(threading.Thread):
             counts = gmail_poller.poll(self.store, self.cfg)
             log.info("gmail poll: %s", counts)
             self.store.mark_source("email")
+            self.mail_error = None
         except gmail_poller.NotConfigured as exc:
             log.info("%s", exc)
+            self.mail_error = "Not set up (see README)"
         except Exception as exc:
             log.exception("gmail poll failed")
             self.store.mark_source("email", f"Gmail poll failed: {type(exc).__name__}: {exc}")
+            self.mail_error = "Gmail check failed"
         for step in (self._housekeeping, self._sheet):
             try:
                 step()
@@ -126,13 +130,25 @@ def create_app(store: Store, cfg: dict, secret: str, background: bool = True) ->
     def ping():
         return {"ok": True}
 
+    @app.post("/poll", dependencies=[Depends(from_extension)])
+    def start_poll():
+        """Check Gmail now. GET /poll tells when it is done."""
+        worker.busy = True  # already true for a GET that comes before the thread wakes
+        worker.wake.set()
+        return {"busy": True}
+
+    @app.get("/poll", dependencies=[Depends(from_extension)])
+    def poll_state():
+        count = next(s["count"] for s in store.source_status() if s["source"] == "email")
+        return {"busy": worker.busy, "error": worker.mail_error, "count": count}
+
     @app.get("/api/offers")
     def get_offers(include_expired: bool = False):
         return store.offers(include_expired)
 
     @app.get("/api/status")
     def get_status():
-        return {"sources": store.source_status(cfg["stale_after_hours"]), "polling": worker.busy}
+        return {"sources": store.source_status(cfg["stale_after_hours"])}
 
     @app.get("/api/emails")
     def get_emails(outcome: Literal["unparsed", "ignored"] = "unparsed"):
@@ -148,11 +164,6 @@ def create_app(store: Store, cfg: dict, secret: str, background: bool = True) ->
     def dismiss(gmail_id: str):
         if not store.dismiss_email(gmail_id):
             raise HTTPException(404, "no such email")
-        return {"ok": True}
-
-    @app.post("/api/poll", dependencies=[Depends(from_dashboard)])
-    def poll_now():
-        worker.wake.set()
         return {"ok": True}
 
     @app.get("/")

@@ -28,7 +28,7 @@ Needs Python 3.11+ and Chrome or Edge. Run these in PowerShell from the project 
 5. Open the extension, paste the secret, and press **Test**. It should say "Connected."
 6. Sign in to your banks as usual, then press **Scan all ticked**, or **Scan** beside one bank. The dashboard is at <http://127.0.0.1:8477>.
 
-**Gmail (optional).** Create an app password at <https://myaccount.google.com/apppasswords> (needs 2-Step Verification), then run the command below. The password goes into Windows Credential Manager. The hourly check opens the mailbox read-only.
+**Gmail (optional).** Create an app password at <https://myaccount.google.com/apppasswords> (needs 2-Step Verification), then run the command below. The password goes into Windows Credential Manager. The check runs every hour and with every **Scan all ticked**, and opens the mailbox read-only.
 ```powershell
 .venv\Scripts\python -m frugalswipe set-gmail
 ```
