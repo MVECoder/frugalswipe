@@ -25,7 +25,7 @@ _CAP = re.compile(rf"(?:up\s+to|max(?:imum|\.)?(?:\s+of)?|limit(?:\s+of)?)\s+(?:
 _PERCENT = re.compile(r"(\d+(?:\.\d+)?)\s*%")
 _POINTS = re.compile(
     r"\+?(\d+(?:\.\d+)?)\s*x(?![\w])|"
-    r"\+?(\d[\d,]*)\s+(?:(?:bonus|extra|additional|membership|rewards|thankyou)\W*\s*)*(?:points?|miles)\b", re.I)
+    r"\+?(\d[\d,]*)\s+(?:(?:bonus|extra|additional|membership|rewards|thankyou)\W*)*(?:points?|miles)\b", re.I)
 
 
 def num(value) -> float | None:

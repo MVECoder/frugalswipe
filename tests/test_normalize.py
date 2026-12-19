@@ -33,3 +33,10 @@ def test_date(text, expected):
 
 def test_merchant_key():
     assert merchant_key("Lowe\u2019s") == merchant_key("LOWES.com") == "lowes"
+
+
+def test_hostile_wording_is_not_slow():
+    import time
+    start = time.monotonic()
+    parse_reward("9 bonus" + " bonus" * 2000 + " x")
+    assert time.monotonic() - start < 1
