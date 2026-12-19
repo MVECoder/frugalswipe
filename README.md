@@ -26,11 +26,15 @@ Needs Python 3.11+ and Chrome or Edge. Run these in PowerShell from the project 
    ```
 4. In `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the `extension` folder.
 5. Open the extension, paste the secret, and press **Test**. It should say "Connected."
-6. Sign in to your banks as usual, then press **Scan now**. The dashboard is at <http://127.0.0.1:8477>.
+6. Sign in to your banks as usual, then press **Scan all ticked**, or **Scan** beside one bank. The dashboard is at <http://127.0.0.1:8477>.
 
-**Gmail (optional).** Create an app password at <https://myaccount.google.com/apppasswords> (needs 2-Step Verification), then run the command below. The password goes into Windows Credential Manager. The mailbox is opened read-only.
+**Gmail (optional).** Create an app password at <https://myaccount.google.com/apppasswords> (needs 2-Step Verification), then run the command below. The password goes into Windows Credential Manager. The hourly check opens the mailbox read-only.
 ```powershell
 .venv\Scripts\python -m frugalswipe set-gmail
+```
+To put the Gmail label `FrugalSwipe-Expired` on mails whose offers have all ended, so you can review and delete them yourself (add `--dry-run` to only list them):
+```powershell
+.venv\Scripts\python -m frugalswipe label-expired
 ```
 
 **Google Sheet (optional).** Create a Google Cloud service account with the Sheets API enabled, save its key as `data/service-account.json`, share a blank sheet with the account's email address, and put the sheet's ID in `config.json` as `"sheet_id"`. The first tab is overwritten after every poll.
@@ -53,7 +57,9 @@ powershell -ExecutionPolicy Bypass -File scripts\uninstall-task.ps1
 | Capital One | Up to 5 pages per card, plus the added ones |
 | Email | Issuer mails that name a merchant and a reward |
 
-- **Scan now** shows the Bank of America tab, because its offers load only while the page is visible. A scheduled scan runs in the background and gets only its first page.
+- **Check sign-ins** opens each ticked bank's offers page briefly and says whether you are signed in. Every scan checks this first, too.
+- Banks are scanned side by side. **Stop** ends one without touching the others.
+- A scan you start shows the Bank of America tab, because its offers load only while the page is visible. A scheduled scan runs in the background and gets only its first page.
 - Scheduled scans need the browser open and the bank session still signed in. Otherwise the source is marked stale and its stored offers stay.
 - It is read-only: it never adds an offer to a card. You do that on the bank's page.
 - An offer without a date expires 30 days after it was last seen. Expired offers are deleted after another 30 days.

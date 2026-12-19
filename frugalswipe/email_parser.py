@@ -31,7 +31,7 @@ KEYWORDS = ["cash back", "% back", "statement credit", "offer", "offers"]
 
 # Subjects that use offer words but are not merchant offers.
 IGNORE_SUBJECT = re.compile(
-    r"\brefer(?:ral|red|s)?\b|rewards check|is on (?:the|its) way|order confirmation|statement is|payment|"
+    r"^success!|\brefer(?:ral|red|s)?\b|rewards check|is on (?:the|its) way|order confirmation|statement is|payment|"
     r"recent account activity|action recommended|points dashboard|credit limit|security alert|fraud", re.I)
 
 _AMT = r"(?:up\s+to\s+)?(?:\$\s?\d[\d,]*(?:\.\d+)?|\d+(?:\.\d+)?\s?%)"

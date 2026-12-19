@@ -1,19 +1,23 @@
-/* Service worker: opens one bank at a time in a tab, collects what the content script found and
+/* Service worker: opens each bank in its own tab, collects what the content script found and
    posts it to the local service. Scan state lives in storage because Chrome may stop this worker. */
 importScripts("config.js");
 
+const SIGNED_OUT = "Signed out";
+
 const DEFAULTS = { port: 8477, secret: "", enabled: {}, schedule: false, everyHours: 12 };
 const settings = async () => ({ ...DEFAULTS, ...(await chrome.storage.local.get("settings")).settings });
-const state = async () => (await chrome.storage.session.get("scan")).scan ?? { queue: [], current: null, manual: false };
-const setState = scan => chrome.storage.session.set({ scan });
+/** Running scans: { bank: { tabs: [ids], check: only look whether the bank is signed in } } */
+const running = async () => (await chrome.storage.session.get("running")).running ?? {};
+const setRunning = scans => chrome.storage.session.set({ running: scans });
+const bankOfTab = (scans, id) => Object.keys(scans).find(bank => scans[bank].tabs.includes(id));
 
 // One thing at a time, so two events cannot overwrite each other's state.
 let chain = Promise.resolve();
 const serial = job => (chain = chain.then(job, job));
 
-async function note(bank, text) {
+async function note(bank, text, signedOut = false) {
   const { results = {} } = await chrome.storage.local.get("results");
-  await chrome.storage.local.set({ results: { ...results, [bank]: { text, at: Date.now() } } });
+  await chrome.storage.local.set({ results: { ...results, [bank]: { text, signedOut, at: Date.now() } } });
 }
 
 async function send(batch) {
@@ -31,7 +35,7 @@ async function deliver(source, offers, error) {
   try {
     await send(batch);
     delete pending[source];
-    await note(source, error ? `Failed: ${error}` : `${offers.length} offers`);
+    await note(source, error ?? `${offers.length} offers`, error === SIGNED_OUT);
   } catch (e) {
     if (offers.length || !pending[source]) pending[source] = batch;
     await note(source, `Not saved yet: ${e.message}`);
@@ -44,38 +48,50 @@ async function retryPending() {
   for (const { source, offers, error } of Object.values(pending)) await deliver(source, offers, error);
 }
 
-async function startScan(banks, manual) {
-  const s = await state();
-  if (s.current) return false;
+/** Scan (or only check) the given banks side by side; one that is already running is left alone. */
+async function start(banks, { manual = false, check = false } = {}) {
   const { enabled } = await settings();
-  const queue = banks ?? Object.keys(OFFERS_CONFIG.banks).filter(b => enabled[b] !== false);
   await retryPending();
-  await setState({ queue, current: null, manual });
-  await next();
-  return true;
+  for (const bank of banks ?? Object.keys(OFFERS_CONFIG.banks).filter(b => enabled[b] !== false)) {
+    const scans = await running(), cfg = OFFERS_CONFIG.banks[bank];
+    if (!cfg || scans[bank]) continue;
+    await note(bank, check ? "Checking sign-in..." : "Scanning...");
+    // about:blank first: the tab must be known as a scan tab before the bank page says hello.
+    const tab = await chrome.tabs.create({ url: "about:blank", active: Boolean(manual && !check && cfg.foreground) });
+    await setRunning({ ...scans, [bank]: { tabs: [tab.id], check } });
+    chrome.alarms.create(`timeout ${bank}`, { delayInMinutes: OFFERS_CONFIG.scanTimeoutMin });
+    chrome.alarms.create(`alive ${bank}`, { periodInMinutes: OFFERS_CONFIG.aliveMin });
+    await chrome.tabs.update(tab.id, { url: cfg.offersUrl });
+  }
 }
 
-async function next() {
-  const s = await state();
-  const bank = s.queue.shift();
-  if (!bank) return setState({ queue: [], current: null, manual: false });
-  const cfg = OFFERS_CONFIG.banks[bank];
-  await note(bank, "Scanning...");
-  // about:blank first: the tab must be known as a scan tab before the bank page says hello.
-  const tab = await chrome.tabs.create({ url: "about:blank", active: Boolean(s.manual && cfg.foreground) });
-  await setState({ ...s, current: { bank, tabs: [tab.id] } });
-  chrome.alarms.create("scan-timeout", { delayInMinutes: OFFERS_CONFIG.scanTimeoutMin });
-  await chrome.tabs.update(tab.id, { url: cfg.offersUrl });
+/** Does the content script still answer in one of the scan's tabs? If not, the bank sent the tab
+    somewhere else: its sign-in page. Asked twice, because a page may just be loading. */
+async function onBankPage(bank) {
+  for (let i = 0; i < 2; i++) {
+    for (const id of (await running())[bank]?.tabs ?? [])
+      if (await chrome.tabs.sendMessage(id, "alive?").catch(() => false)) return true;
+    await new Promise(r => setTimeout(r, 3000));
+  }
+  return false;
+}
+
+/** End a bank's scan and close its tabs. */
+async function end(bank) {
+  const { [bank]: scan, ...rest } = await running();
+  if (!scan) return null;
+  await setRunning(rest);
+  await chrome.alarms.clear(`timeout ${bank}`);
+  await chrome.alarms.clear(`alive ${bank}`);
+  for (const id of scan.tabs) await chrome.tabs.remove(id).catch(() => {});
+  return scan;
 }
 
 async function finish(bank, offers, error) {
-  const s = await state();
-  if (s.current?.bank !== bank) return;
-  await setState({ ...s, current: null });
-  await chrome.alarms.clear("scan-timeout");
-  await deliver(bank, offers, error);
-  for (const id of s.current.tabs) await chrome.tabs.remove(id).catch(() => {});
-  await next();
+  const scan = await end(bank);
+  if (!scan) return;
+  if (!scan.check) await deliver(bank, offers, error);
+  else await note(bank, error ?? "Signed in", error === SIGNED_OUT);
 }
 
 async function applySchedule() {
@@ -88,12 +104,15 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   const tabId = sender.tab?.id, fromPopup = sender.url?.startsWith(chrome.runtime.getURL(""));
   const jobs = {
     async hello() {
-      const { current } = await state();
-      return { scan: current?.bank === message.bank && current.tabs.includes(tabId) };
+      const scan = (await running())[message.bank];
+      if (!scan?.tabs.includes(tabId)) return { scan: false };
+      return { scan: true, check: scan.check };
     },
     async offers() { await deliver(message.bank, message.offers, message.error); },
-    async done() { if ((await state()).current?.tabs.includes(tabId)) await finish(message.bank, message.offers, message.error); },
-    async scan() { return fromPopup ? startScan(message.banks, true) : null; },
+    async done() { if (bankOfTab(await running(), tabId) === message.bank) await finish(message.bank, message.offers, message.error); },
+    async signedOut() { const bank = bankOfTab(await running(), tabId); if (bank) await finish(bank, [], SIGNED_OUT); },
+    async scan() { if (fromPopup) await start(message.banks, { manual: true, check: message.check }); },
+    async stop() { if (fromPopup && await end(message.bank)) await note(message.bank, "Stopped"); },
     async settings() { if (fromPopup) await applySchedule(); },
   };
   if (!Object.hasOwn(jobs, message.type)) return false;
@@ -103,21 +122,23 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 
 // A bank may open its offers in a new tab: treat that tab as part of the scan.
 chrome.tabs.onCreated.addListener(tab => serial(async () => {
-  const s = await state();
-  if (s.current && s.current.tabs.includes(tab.openerTabId)) await setState({ ...s, current: { ...s.current, tabs: [...s.current.tabs, tab.id] } });
+  const scans = await running(), bank = bankOfTab(scans, tab.openerTabId);
+  if (bank) await setRunning({ ...scans, [bank]: { ...scans[bank], tabs: [...scans[bank].tabs, tab.id] } });
 }));
 
 chrome.tabs.onRemoved.addListener(id => serial(async () => {
-  const { current } = await state();
-  if (current?.tabs.includes(id) && current.tabs.length === 1) await finish(current.bank, [], "The scan tab was closed");
+  const scans = await running(), bank = bankOfTab(scans, id);
+  if (!bank) return;
+  const tabs = scans[bank].tabs.filter(t => t !== id);
+  await setRunning({ ...scans, [bank]: { ...scans[bank], tabs } });
+  if (!tabs.length && await end(bank)) await note(bank, "Stopped: its tab was closed");
 }));
 
 chrome.alarms.onAlarm.addListener(alarm => serial(async () => {
-  if (alarm.name === "scan") await startScan(null, false);
-  if (alarm.name === "scan-timeout") {
-    const { current } = await state();
-    if (current) await finish(current.bank, [], "Timed out; probably signed out");
-  }
+  const [kind, bank] = alarm.name.split(" ");
+  if (kind === "scan") await start();
+  if (kind === "timeout") await finish(bank, [], "Timed out");
+  if (kind === "alive" && !(await onBankPage(bank))) await finish(bank, [], SIGNED_OUT);
 }));
 
 // A browser restart clears alarms in some Chrome versions and always ends a scan.

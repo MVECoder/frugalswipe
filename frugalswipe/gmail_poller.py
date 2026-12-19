@@ -1,8 +1,9 @@
-"""Hourly Gmail poll over IMAP. Read-only: nothing is marked read, moved or deleted."""
+"""Hourly Gmail poll over IMAP. Read-only: nothing is marked read, moved or deleted.
+label_expired(), run only by hand, is the one exception: it adds a label and changes nothing else."""
 import imaplib
 import logging
 import re
-from datetime import datetime
+from datetime import date, datetime
 from urllib.parse import quote
 
 from . import config
@@ -92,3 +93,51 @@ def _one(imap, uid, gmail_id, user, store, counts) -> None:
         row["outcome"], row["reason"] = "unparsed", f"error: {type(exc).__name__}"
     counts[row["outcome"]] += 1
     store.save_email(row)
+
+
+EXPIRED_LABEL = "FrugalSwipe-Expired"
+
+
+def is_expired(raw: bytes, today: date) -> bool:
+    """Every offer in the mail has an end date, and all of them have passed."""
+    ends = [o["expires_on"] for o in parse_email(raw)["offers"]]
+    return bool(ends) and all(end and end < today.isoformat() for end in ends)
+
+
+def label_expired(store, connect=imaplib.IMAP4_SSL, today: date | None = None, dry_run: bool = False) -> dict:
+    """Label mails whose offers have all ended, for the person to review and delete."""
+    user, password = config.get_secret("gmail_user"), config.get_secret("gmail_app_password")
+    if not user or not password:
+        raise NotConfigured("Gmail is not set up: run  python -m frugalswipe set-gmail")
+    counts = {"checked": 0, "labelled": 0, "kept": 0, "subjects": []}
+    imap = connect("imap.gmail.com", 993, timeout=60)
+    try:
+        imap.login(user, password)
+        status, _ = imap.select(_all_mail(imap), readonly=dry_run)
+        if status != "OK":
+            raise RuntimeError("could not open the Gmail mailbox")
+        if not dry_run:
+            imap.create(EXPIRED_LABEL)  # answers NO when it already exists
+        for mail in store.emails("parsed", limit=5000):
+            _, data = imap.uid("SEARCH", "X-GM-MSGID", mail["gmail_id"])
+            uid = (data[0] or b"").decode()
+            if not uid:
+                continue  # already deleted
+            _, data = imap.uid("FETCH", uid, "(BODY.PEEK[])")
+            raw = next((part[1] for part in data if isinstance(part, tuple)), None)
+            counts["checked"] += 1
+            if raw is None or not is_expired(raw, today or date.today()):
+                counts["kept"] += 1
+                continue
+            if not dry_run:
+                status, _ = imap.uid("STORE", uid, "+X-GM-LABELS", f"({EXPIRED_LABEL})")
+                if status != "OK":
+                    raise RuntimeError("Gmail refused the label")
+            counts["labelled"] += 1
+            counts["subjects"].append(f"{mail['received'][:10]} {mail['sender']} | {mail['subject']}")
+    finally:
+        try:
+            imap.logout()
+        except (OSError, imaplib.IMAP4.error):
+            pass
+    return counts

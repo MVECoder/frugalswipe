@@ -121,7 +121,7 @@ function render() {
   $("rows").replaceChildren(...rows.map(row));
   $("summary").textContent = `${rows.length} shown`;
   $("empty").hidden = rows.length > 0;
-  $("empty").textContent = offers.length ? "No offers match these filters." : "No offers yet. Open the extension and press Scan now, or set up Gmail.";
+  $("empty").textContent = offers.length ? "No offers match these filters." : "No offers yet. Open the extension and press Scan all ticked, or set up Gmail.";
   for (const th of document.querySelectorAll("th[data-key]")) {
     if (th.dataset.key === sort.key) th.setAttribute("aria-sort", sort.dir > 0 ? "ascending" : "descending");
     else th.removeAttribute("aria-sort");

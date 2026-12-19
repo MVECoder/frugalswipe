@@ -17,23 +17,29 @@ function checkbox(label, checked, onchange) {
   return box;
 }
 
+const send = message => chrome.runtime.sendMessage(message);
+
 async function showBanks() {
   const { results = {} } = await chrome.storage.local.get("results");
+  const { running = {} } = await chrome.storage.session.get("running");
   $("banks").replaceChildren(...Object.entries(OFFERS_CONFIG.banks).map(([key, bank]) => {
-    const row = document.createElement("tr");
-    const cells = [0, 1, 2].map(() => row.insertCell());
-    cells[0].append(checkbox(`Scan ${bank.name}`, current.enabled[key] !== false, on => save({ enabled: { ...current.enabled, [key]: on } })));
+    const row = document.createElement("tr"), last = results[key];
+    const cells = [0, 1, 2, 3].map(() => row.insertCell());
+    cells[0].append(checkbox(`Include ${bank.name}`, current.enabled[key] !== false, on => save({ enabled: { ...current.enabled, [key]: on } })));
     cells[1].textContent = bank.name;
-    cells[2].textContent = results[key]?.text ?? "Not scanned yet";
-    if (results[key]) cells[2].append(Object.assign(document.createElement("small"), { textContent: new Date(results[key].at).toLocaleString() }));
+    cells[2].textContent = last?.text ?? "Not scanned yet";
+    if (last?.signedOut) cells[2].append(" ", Object.assign(document.createElement("a"), { href: bank.offersUrl, target: "_blank", textContent: "Sign in" }));
+    if (last) cells[2].append(Object.assign(document.createElement("small"), { textContent: new Date(last.at).toLocaleString() }));
+    const button = Object.assign(document.createElement("button"), { type: "button", textContent: running[key] ? "Stop" : "Scan" });
+    button.setAttribute("aria-label", `${button.textContent} ${bank.name}`);
+    button.onclick = () => send(running[key] ? { type: "stop", bank: key } : { type: "scan", banks: [key] });
+    cells[3].append(button);
     return row;
   }));
 }
 
-$("scan").onclick = async () => {
-  const started = await chrome.runtime.sendMessage({ type: "scan" });
-  $("message").textContent = started === true ? "Scanning. You can close this." : "A scan is already running.";
-};
+$("scan").onclick = () => send({ type: "scan" });
+$("check").onclick = () => send({ type: "scan", check: true });
 $("test").onclick = async () => {
   try {
     const r = await fetch(`http://127.0.0.1:${current.port}/ping`, { headers: { "X-Offers-Secret": current.secret } });
@@ -43,7 +49,7 @@ $("test").onclick = async () => {
 for (const id of ["port", "everyHours"]) $(id).onchange = () => $(id).checkValidity() && save({ [id]: Number($(id).value) });
 $("secret").onchange = () => save({ secret: $("secret").value.trim() });
 $("schedule").onchange = () => save({ schedule: $("schedule").checked });
-chrome.storage.onChanged.addListener(changes => { if (changes.results) showBanks(); });
+chrome.storage.onChanged.addListener(changes => { if (changes.results || changes.running) showBanks(); });
 
 (async () => {
   current = { ...DEFAULTS, ...(await chrome.storage.local.get("settings")).settings };

@@ -138,9 +138,9 @@ class Store:
             out.append(row)
         return out
 
-    def emails(self, outcome: str) -> list[dict]:
+    def emails(self, outcome: str, limit: int = 200) -> list[dict]:
         with self.connect() as con:
-            return [dict(r) for r in con.execute("SELECT * FROM emails WHERE outcome=? ORDER BY received DESC LIMIT 200", (outcome,))]
+            return [dict(r) for r in con.execute("SELECT * FROM emails WHERE outcome=? ORDER BY received DESC LIMIT ?", (outcome, limit))]
 
     def known_emails(self) -> set[str]:
         with self.connect() as con:

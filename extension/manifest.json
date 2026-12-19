@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FrugalSwipe",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Collects my own merchant offers from my signed-in bank pages and sends them to the offers service on this PC.",
   "minimum_chrome_version": "120",
   "permissions": [
@@ -75,6 +75,21 @@
         "banks/bofa.js",
         "banks/capitalone.js",
         "content.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://www.americanexpress.com/*/account/login*",
+        "https://online.citi.com/*login*",
+        "https://online.citi.com/*signon*",
+        "https://www.citi.com/*",
+        "https://secure.bankofamerica.com/login/*",
+        "https://www.bankofamerica.com/*",
+        "https://verified.capitalone.com/*"
+      ],
+      "run_at": "document_idle",
+      "js": [
+        "signin.js"
       ]
     }
   ]

@@ -79,27 +79,44 @@
     }
   }
 
-  async function followEntryLink() {
-    for (let t = 0; t < 20; t++) {
-      if (document.querySelector(`iframe[src^="${cfg.entry.linkPrefix}"]`)) return true; // scanned in its own frame
-      const link = [...document.querySelectorAll("a[href]")].find(a => a.href.startsWith(cfg.entry.linkPrefix));
-      if (link) { location.assign(link.href); return true; }
-      await sleep(1000);
+  const entryLink = () => document.querySelector(`iframe[src^="${cfg.entry.linkPrefix}"]`)
+    ?? [...document.querySelectorAll("a[href]")].find(a => a.href.startsWith(cfg.entry.linkPrefix));
+
+  const visible = node => Boolean(node?.getClientRects().length);
+  const signedOut = () => /log-?(in|on|off|out)\b|sign-?in/i.test(location.pathname + location.hash) || visible(document.querySelector("input[type='password']"));
+  const refused = () => captures.some(c => c.status === 401 || c.status === 403) && !captures.some(c => c.status === 200);
+
+  /** Wait for the page's first data. Signed out = a sign-in page that stays for 2 seconds. */
+  async function ready() {
+    for (let t = 0, out = 0; t < OFFERS_CONFIG.firstDataMs; t += 500) {
+      out = signedOut() ? out + 1 : 0;
+      if (out >= 4 || (refused() && t >= 5000)) throw new Error("Signed out");
+      if (!out && captures.some(c => c.status === 200)) return;
+      await sleep(500);
     }
-    return false;
+    if (signedOut()) throw new Error("Signed out");
   }
 
-  const signedOut = () => /log-?(in|on|off|out)\b|sign-?in/i.test(location.pathname + location.hash) || Boolean(document.querySelector("input[type='password']"));
+  /** What the page answered, for fixing a parser: kinds and status codes only. */
+  const seen = () => Object.keys(cfg.capture).map(kind =>
+    `${kind}: ${[...new Set(captures.filter(c => c.kind === kind).map(c => c.json ? c.status : `${c.status} not JSON`))].join("/") || "none"}`).join(", ");
 
-  async function scan() {
+  async function scan(check) {
     if (document.readyState === "loading") await new Promise(r => addEventListener("DOMContentLoaded", r, { once: true }));
     if (cfg.entry?.host === location.hostname) {
-      if (await followEntryLink()) return null; // the next page (or frame) finishes the scan
-      throw new Error(signedOut() ? "Signed out" : "The link to the offers page was not found");
+      for (let t = 0; t < 20 && !entryLink(); t++) {
+        if (t >= 2 && signedOut()) throw new Error("Signed out");
+        await sleep(1000);
+      }
+      const link = entryLink();
+      if (!link) throw new Error("The link to the offers page was not found");
+      if (check) return [];
+      if (link.href) location.assign(link.href); // else it is a frame on this page, scanned by itself
+      return null; // the offers page finishes the scan
     }
-    for (let t = 0; t < OFFERS_CONFIG.firstDataMs && !captures.length; t += 500) await sleep(500);
+    await ready();
+    if (check) return [];
     await sleep(OFFERS_CONFIG.settleMs);
-    if (signedOut()) throw new Error("Signed out");
     await readEverything();
     if (cfg.cardMenu) await eachCardInMenu(cfg.cardMenu);
     if (cfg.scroll) await scrollForMore();
@@ -107,20 +124,23 @@
     let offers = collect();
     if (!offers.length) offers = offersLib.offersFromText(document).map(o => ({ ...o, card_name: cfg.name, source_url: cfg.offersUrl }));
     if (offers.length) return offers;
-    const refused = captures.some(c => c.status === 401 || c.status === 403);
-    throw new Error(signedOut() || refused ? "Signed out" : "No offers found; the page may have changed");
+    throw new Error(signedOut() || refused() ? "Signed out" : `No offers found (${seen()})`);
   }
 
+  chrome.runtime.onMessage.addListener((message, sender, reply) => { if (message === "alive?") reply(true); });
   chrome.runtime.sendMessage({ type: "hello", bank: bankKey }).then(async reply => {
     if (!reply?.scan) return;
     scanning = true;
     deadline = Date.now() + (OFFERS_CONFIG.scanTimeoutMin - 1) * 60000;
     const message = { type: "done", bank: bankKey, offers: [] };
     try {
-      const offers = await scan();
+      const offers = await scan(reply.check);
       if (!offers) return;
       message.offers = offers;
-    } catch (e) { message.error = e.message; }
+    } catch (e) {
+      if (window !== top && !cfg.entry) return; // a helper frame without offers; the page itself reports
+      message.error = e.message;
+    }
     await chrome.runtime.sendMessage(message);
   }).catch(() => {});
 })();

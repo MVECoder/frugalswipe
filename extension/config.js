@@ -69,6 +69,7 @@ globalThis.OFFERS_CONFIG = {
   firstDataMs: 12000,   // wait for the page's own data before the scan asks for more
   requestGapMs: 700,    // pause between the scan's own requests
   scanTimeoutMin: 4,
+  aliveMin: 0.5,        // how often to check that a scan is still on the bank's offers page (0.5 is Chrome's minimum)
 };
 
 /** Bank key for a hostname, or null. */

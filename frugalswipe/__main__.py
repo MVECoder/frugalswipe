@@ -70,6 +70,7 @@ def main() -> None:
     sub.add_parser("secret", help="print the secret to paste into the extension")
     sub.add_parser("set-gmail", help="store the Gmail address and app password")
     sub.add_parser("poll", help="poll Gmail once and print the counts")
+    sub.add_parser("label-expired", help="add a Gmail label to mails whose offers have all ended").add_argument("--dry-run", action="store_true", help="only list them")
     sub.add_parser("parse-eml", help="show what a saved .eml parses to").add_argument("files", nargs="+")
     args = parser.parse_args()
     if args.cmd == "run":
@@ -86,6 +87,15 @@ def main() -> None:
             store.mark_source("email")
         except gmail_poller.NotConfigured as exc:
             sys.exit(str(exc))
+    elif args.cmd == "label-expired":
+        from . import gmail_poller
+        try:
+            result = gmail_poller.label_expired(Store(config.DATA / "offers.db"), dry_run=args.dry_run)
+        except gmail_poller.NotConfigured as exc:
+            sys.exit(str(exc))
+        for line in result["subjects"]:
+            print(line.encode("ascii", "replace").decode())  # any console can print this
+        print(f"{result['labelled']} {'would be ' if args.dry_run else ''}labelled {gmail_poller.EXPIRED_LABEL}, {result['kept']} left alone.")
     elif args.cmd == "parse-eml":
         import json
         from pathlib import Path

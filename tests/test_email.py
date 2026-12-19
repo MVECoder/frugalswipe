@@ -1,4 +1,5 @@
 import imaplib
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -47,7 +48,8 @@ def test_unreadable_and_ignored():
 class FakeImap:
     """Serves the sample files the way Gmail answers; message 99 is broken."""
     files = sorted(EML.glob("*.eml"))
-    fetched = []
+    fetched, stored = [], []
+    may_write = False
 
     def __init__(self, *args, **kwargs): pass
     def login(self, user, password): assert password == "app-password"
@@ -55,11 +57,17 @@ class FakeImap:
     def list(self): return "OK", [b'(\\HasNoChildren) "/" "INBOX"', b'(\\All \\HasNoChildren) "/" "[Gmail]/All Mail"']
 
     def select(self, box, readonly):
-        assert box == '"[Gmail]/All Mail"' and readonly is True
+        assert box == '"[Gmail]/All Mail"' and readonly is not self.may_write
         return "OK", []
 
     def uid(self, command, *args):
         ids = list(range(1, len(self.files) + 1)) + [99]
+        if command == "SEARCH" and args[0] == "X-GM-MSGID":
+            return "OK", [str(int(args[1]) - 1000).encode()]
+        if command == "STORE":
+            assert args[1:] == ("+X-GM-LABELS", "(FrugalSwipe-Expired)")  # adds one label, nothing else
+            self.stored.append(args[0])
+            return "OK", []
         if command == "SEARCH":
             assert b"from:chase.com" in self.literal
             return "OK", [" ".join(map(str, ids)).encode()]
@@ -80,6 +88,21 @@ def test_poll(store, monkeypatch):
     assert len(store.emails("unparsed")) == 2 and store.emails("unparsed")[0]["link"].startswith("https://mail.google.com/")
     FakeImap.fetched.clear()
     assert gmail_poller.poll(store, cfg, connect=FakeImap)["offers"] == 0 and FakeImap.fetched == []
+
+
+def test_label_expired(store, monkeypatch):
+    class Writable(FakeImap):
+        may_write = True
+        def create(self, name): return "NO", [b"exists"]
+    monkeypatch.setattr(config, "get_secret", {"gmail_user": "someone@example.com", "gmail_app_password": "app-password"}.get)
+    gmail_poller.poll(store, {"gmail_lookback_days": 30}, connect=FakeImap)
+    names, FakeImap.stored[:] = [f.stem for f in FakeImap.files], []
+    day = date(2026, 12, 19)      # one offer in the Shopping mail is still good until Dec 20
+    assert gmail_poller.label_expired(store, connect=Writable, today=day)["labelled"] == 0
+    assert gmail_poller.label_expired(store, connect=FakeImap, today=date(2027, 1, 1), dry_run=True)["labelled"] == 2
+    assert FakeImap.stored == []
+    gmail_poller.label_expired(store, connect=Writable, today=date(2027, 1, 1))
+    assert sorted(names[int(uid) - 1] for uid in FakeImap.stored) == ["bofa_invented", "capitalone_shopping"]  # undated mail is kept
 
 
 def test_lost_connection_is_retried_next_time(store, monkeypatch):
