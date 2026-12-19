@@ -98,9 +98,10 @@ globalThis.OFFERS_CONFIG = {
       name: "Rakuten",
       offersUrl: "https://www.rakuten.com/in-store",
       hosts: ["www.rakuten.com"],
-      dom: { tile: "[data-testid='offer_tile']", online: "a[href*='-xfas']", seeMore: "See More", signIn: "#header_sign_in_btn" },
-      // Also read: raised online rates, and the popular stores. Same site, plain page reads.
-      pages: ["https://www.rakuten.com/f/promotion", "https://www.rakuten.com/f/allstores"],
+      dom: { tile: "[data-testid='offer_tile']", online: "a[href*='-xfas']", signIn: "#header_sign_in_btn" },
+      // Rakuten's terms prohibit automated collection. Only the page a person has open is read, when they press
+      // the button in the popup: no tabs, page loads, scrolling, clicks, sign-in checks or schedule.
+      manual: true,
     },
   },
   settleMs: 3000,       // quiet time before captured data is parsed

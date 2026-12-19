@@ -126,3 +126,9 @@ test("every bank host in the settings is in the manifest", () => {
   const manifest = fs.readFileSync(path.join(ext, "manifest.json"), "utf8");
   for (const bank of Object.values(OFFERS_CONFIG.banks)) for (const host of plain(bank.hosts).filter(h => typeof h === "string")) assert.ok(manifest.includes(`https://${host}/`), host);
 });
+
+test("Rakuten is read by hand only", () => { // its terms prohibit automated collection
+  const { rakuten } = plain(OFFERS_CONFIG.banks);
+  assert.ok(rakuten.manual);
+  for (const automatic of ["scroll", "pages", "urls", "capture", "foreground"]) assert.equal(rakuten[automatic], undefined, automatic);
+});

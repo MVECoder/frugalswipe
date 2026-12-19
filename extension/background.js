@@ -37,7 +37,7 @@ const log = line => (logging = logging.then(async () => {
 async function deliver(source, offers, error, details, complete = false) {
   const data = await load(), line = offersStore.receive(data, { source, offers, error, complete }, OFFERS_CONFIG);
   await save(data);
-  await note(source, data.sources[source].last_error ?? `${offers.length} offers`, needsSignIn(error));
+  await note(source, data.sources[source].last_error ?? `${offers.length} ${offers.length === 1 ? "offer" : "offers"}`, needsSignIn(error));
   log(line);
   if (details) log(`${source} page: ${details}`);
 }
@@ -123,7 +123,7 @@ async function start(banks, { manual = false, check = false } = {}) {
   if (!check && secret && (banks ? banks.includes("email") : enabled.email !== false)) checkMail();
   for (const bank of banks ?? Object.keys(OFFERS_CONFIG.banks).filter(b => enabled[b] !== false)) {
     const scans = await running(), cfg = OFFERS_CONFIG.banks[bank];
-    if (!cfg || scans[bank]) continue;
+    if (!cfg || cfg.manual || scans[bank]) continue;
     const front = Boolean(manual && !check && cfg.foreground), waiting = front && Object.values(scans).some(s => s.front);
     await setRunning({ ...scans, [bank]: { tabs: [], check, front, waiting } });
     if (waiting) await note(bank, "Waiting for its turn...");

@@ -9,6 +9,7 @@ Rules that must hold:
 - Nothing leaves the PC except the daily version check and the optional Sheet copy.
 - The service listens on 127.0.0.1 only (`config.HOST` is not a setting), needs the secret for every call, and fetches mails only from `extension/senders.json`.
 - Shopping sites (`STORES` in store.js, `banks/stores.js`) are read from the page only; an undated rate missing from a complete scan is expired.
+- Rakuten (`manual: true` in config.js) is never scanned, scheduled or checked: no tabs, page loads, scrolling or clicks of ours. Only the open page is read, when the person presses the button. Keep it that way.
 - One broken bank or email must not stop the others, and must not delete stored offers.
 - No real account data, tokens or personal mail in the repo. Test data is made up.
 - Reward, date and mail wording is interpreted only in `extension/normalize.js` and `email.js`; bank parsers just pick out fields. Display names come only from `merchants.js`.

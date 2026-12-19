@@ -77,13 +77,17 @@
       "matches": [
         "https://capitaloneshopping.com/*",
         "https://www.paypal.com/offers*",
-        "https://www.rakuten.com/in-store*"
+        "https://www.rakuten.com/in-store*",
+        "https://www.rakuten.com/f/promotion*",
+        "https://www.rakuten.com/f/allstores*"
       ],
       "include_globs": [
         "https://capitaloneshopping.com/",
         "https://capitaloneshopping.com/?*",
         "https://www.paypal.com/offers*",
-        "https://www.rakuten.com/in-store*"
+        "https://www.rakuten.com/in-store*",
+        "https://www.rakuten.com/f/promotion*",
+        "https://www.rakuten.com/f/allstores*"
       ],
       "run_at": "document_start",
       "js": [

@@ -92,25 +92,6 @@
     }
   }
 
-  async function pressSeeMore(label) {
-    for (let i = 0; i < 30 && !late(); i++) {
-      const before = tiles(), button = [...document.querySelectorAll("button")].find(b => b.textContent.trim() === label);
-      if (!button) return;
-      button.click();
-      for (let t = 0; t < 10 && tiles() === before; t++) await sleep(500);
-      if (tiles() === before) return;
-    }
-  }
-
-  async function readPage(url) {
-    await sleep(OFFERS_CONFIG.requestGapMs);
-    const reply = await fetch(url, { credentials: "same-origin" });
-    if (!reply.ok) throw new Error(`${new URL(url).pathname} answered ${reply.status}`);
-    const page = new DOMParser().parseFromString(await reply.text(), "text/html");
-    if (!bank.parseDom(page).length) throw new Error(`No offers found on ${new URL(url).pathname}`);
-    gather(page);
-  }
-
   const entryLink = () => document.querySelector(`iframe[src^="${cfg.entry.linkPrefix}"]`)
     ?? [...document.querySelectorAll("a[href]")].find(a => a.href.startsWith(cfg.entry.linkPrefix));
 
@@ -168,8 +149,6 @@
     if (bank.visitCards) visited = await bank.visitCards(captures, { sleep, late });
     if (cfg.cardMenu) await eachCardInMenu(cfg.cardMenu);
     if (cfg.scroll) await scrollForMore();
-    if (cfg.dom?.seeMore) await pressSeeMore(cfg.dom.seeMore);
-    for (const url of cfg.pages ?? []) await readPage(url);
 
     let offers = collect();
     if (!offers.length) offers = !cfg.capture ? [] : offersLib.offersFromText(document).map(o => ({ ...o, card_name: cfg.name, source_url: cfg.offersUrl }));
@@ -178,7 +157,20 @@
     throw new Error(signedOut() || refused() ? "Signed out" : `No offers found (${seen()})`);
   }
 
-  chrome.runtime.onMessage.addListener((message, sender, reply) => { if (message === "alive?") reply(true); });
+  /** A manual site: store what is on the page right now, because the person pressed the button. */
+  async function readThisPage() {
+    const message = { type: "offers", bank: bankKey, offers: [] };
+    try { message.offers = collect(); } catch (e) { message.error = `Parser failed: ${e.message}`; }
+    if (!message.error && !message.offers.length) message.error = signedOut() ? "Signed out" : "No offers found on this page";
+    await chrome.runtime.sendMessage(message);
+  }
+
+  chrome.runtime.onMessage.addListener((message, sender, reply) => {
+    if (message === "alive?") reply(true);
+    if (message === "manual site?") reply(cfg.manual ? bankKey : null);
+    if (message === "read this page" && cfg.manual) readThisPage();
+  });
+  if (cfg.manual) return; // never part of a scan
   chrome.runtime.sendMessage({ type: "hello", bank: bankKey }).then(async reply => {
     if (!reply?.scan) return;
     scanning = true;

@@ -35,7 +35,7 @@ async function load() {
   const { enabled, secret } = { ...OFFERS_CONFIG.settings, ...settings };
   // A source that is switched off or not set up is shown only while it still has offers.
   showSources(Object.keys(NAMES).map(source => offersStore.status(data, source, OFFERS_CONFIG.staleAfterHours))
-    .filter(s => s.count || (enabled[s.source] !== false && (s.source !== "email" || secret))));
+    .filter(s => s.count || (enabled[s.source] !== false && !OFFERS_CONFIG.banks[s.source]?.manual && (s.source !== "email" || secret))));
   showMail(data);
   showVersion(update.latest);
   $("log-lines").textContent = log.toReversed().join("\n");

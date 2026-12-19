@@ -69,7 +69,7 @@ Anywhere else, unpack the new release over the same folder. Then open the popup 
 | Capital One | Up to 5 pages per card, plus the added ones of the card the page shows |
 | Capital One Shopping | The home page, scrolled for up to 6 minutes or until it adds no more |
 | PayPal | The offers on the Offers page, in a tab that is shown while it scans |
-| Rakuten | In-store offers, raised online rates and popular online stores; not every store |
+| Rakuten | Only the page you have open, when you press **Read page**: in-store offers, raised rates or all stores |
 | Gmail (optional) | Issuer mails that name a merchant and a reward |
 
 - **Check sign-ins** opens each ticked bank's offers page briefly and says whether you are signed in. Every scan checks this first, too.
@@ -80,8 +80,8 @@ Anywhere else, unpack the new release over the same folder. Then open the popup 
 - An offer without a date expires 30 days after it was last seen. Expired offers are deleted after another 30 days.
 - "Mark used" is your own mark. A scan does not change it.
 - Capital One Shopping and Rakuten's online rates are earned by shopping through their sites, not linked to a card. Untick **Shopping sites** to hide them.
-- Rates on the three shopping sites mostly have no end date. One that a complete scan no longer finds is marked expired at once.
-- Rakuten's terms prohibit automated collection. Untick Rakuten in the extension if you do not want it scanned.
+- Rates on the three shopping sites mostly have no end date. For Capital One Shopping and PayPal, one that a complete scan no longer finds is marked expired at once. A Rakuten rate is replaced when you read the page again, or expires 30 days after it was last seen.
+- Rakuten's terms prohibit automated collection, so it is never scanned, checked or scheduled. Open its [in-store offers](https://www.rakuten.com/in-store), [raised rates](https://www.rakuten.com/f/promotion) or [all stores](https://www.rakuten.com/f/allstores), scroll to load what you want, then press **Read page** in the popup. Whether that satisfies the terms is for you to judge.
 
 ## Privacy
 
