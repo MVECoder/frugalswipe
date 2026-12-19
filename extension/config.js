@@ -32,6 +32,8 @@ globalThis.OFFERS_CONFIG = {
         gateways: "/svc/", // offer reads repeat the path the page itself used
       },
       offersQuery: "offer-count=&offerStatusNameList=NEW,ACTIVATED,SERVED&source-application-system-name=CHASE_WEB&source-request-component-name=OFFERS_HUB_CAROUSELS&is-include-summary=true",
+      // When the account list does not name the cards, the scan picks each one in the page's "Choose account" list.
+      cardMenu: { open: "button[data-testid='account-selector-trigger']", option: "#accountSelectorSheet li[role='option'], [data-testid='account-selector-sheet'] li[role='option']" },
       headers: { "x-jpmc-csrf-token": "NONE", "x-jpmc-channel": "id=C30", "channel-identifier": "C30", "channel-type": "WEB" },
     },
     citi: {
@@ -56,13 +58,35 @@ globalThis.OFFERS_CONFIG = {
     },
     capitalone: {
       name: "Capital One",
-      offersUrl: "https://myaccounts.capitalone.com/accountSummary",
-      hosts: ["myaccounts.capitalone.com", "capitaloneoffers.com"],
-      entry: { host: "myaccounts.capitalone.com", linkPrefix: "https://capitaloneoffers.com/" },
+      offersUrl: "https://capitaloneoffers.com/",
+      hosts: ["capitaloneoffers.com"],
       capture: { accounts: "/user-accounts", feed: "capitaloneoffers.com/feed/" },
       urls: { accounts: "https://capitaloneoffers.com/user-accounts", feed: "https://capitaloneoffers.com/feed/" },
       maxPages: 5, // per card
       dom: { tile: "[data-testid^='feed-tile-']", inner: ".standard-tile", addedHeading: "Added to Card" },
+    },
+    // Shopping sites (banks/stores.js): offers are read from the page, so there is nothing to capture.
+    capitaloneshopping: {
+      name: "Capital One Shopping",
+      offersUrl: "https://capitaloneshopping.com/",
+      hosts: ["capitaloneshopping.com"],
+      dom: { tile: "[data-test-merchant-name]", top: "button[aria-label^='View '][aria-label*=' offer - ']", signIn: "a[href='/sign-in']" },
+      scroll: true,
+    },
+    paypal: {
+      name: "PayPal",
+      offersUrl: "https://www.paypal.com/offers/",
+      hosts: ["www.paypal.com"],
+      dom: { tile: "[data-cy*='offer_card']:not([data-cy*='__'])", state: "#client-data" },
+      scroll: true,
+    },
+    rakuten: {
+      name: "Rakuten",
+      offersUrl: "https://www.rakuten.com/in-store",
+      hosts: ["www.rakuten.com"],
+      dom: { tile: "[data-testid='offer_tile']", online: "a[href*='-xfas']", seeMore: "See More", signIn: "#header_sign_in_btn" },
+      // Also read: raised online rates, and the popular stores. Same site, plain page reads.
+      pages: ["https://www.rakuten.com/f/promotion", "https://www.rakuten.com/f/allstores"],
     },
   },
   settleMs: 3000,       // quiet time before captured data is parsed

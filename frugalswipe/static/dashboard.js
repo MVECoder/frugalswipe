@@ -1,7 +1,9 @@
 "use strict";
-const NAMES = { amex: "Amex", chase: "Chase", citi: "Citi", bofa: "Bank of America", capitalone: "Capital One", email: "Email" };
+const NAMES = { amex: "Amex", chase: "Chase", citi: "Citi", bofa: "Bank of America", capitalone: "Capital One",
+  capitaloneshopping: "Capital One Shopping", paypal: "PayPal", rakuten: "Rakuten", email: "Email" };
 const STATUS = { available: "Not added", added: "Added", used: "Used", expired: "Expired" };
-const PORTAL = "Capital One Shopping"; // shopping-portal mail, not card-linked: hidden unless asked for
+const PORTALS = ["Capital One Shopping", "Rakuten online"]; // earned by shopping through the site, not linked to a card
+const isPortal = o => PORTALS.includes(o.card_name);
 const $ = id => document.getElementById(id);
 let offers = [], sort = { key: "expires_on", dir: 1 };
 
@@ -77,8 +79,8 @@ function visible() {
     (!q || o.merchant.toLowerCase().includes(q)) && (!source || o.source === source) && (!card || cardLabel(o) === card) &&
     (!status || (status === "open" ? ["available", "added"].includes(o.status) : o.status === status)) &&
     (!$("soon").checked || (o.expires_on && daysLeft(o.expires_on) >= 0 && daysLeft(o.expires_on) <= 7)));
-  $("portal-count").textContent = `(${rows.filter(o => o.card_name === PORTAL).length})`;
-  return $("portal").checked || card === PORTAL ? rows : rows.filter(o => o.card_name !== PORTAL);
+  $("portal-count").textContent = `(${rows.filter(isPortal).length})`;
+  return $("portal").checked || PORTALS.includes(card) ? rows : rows.filter(o => !isPortal(o));
 }
 
 function compare(a, b) {

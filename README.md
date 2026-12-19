@@ -1,6 +1,6 @@
 # FrugalSwipe
 
-**Every card offer in one place.** One local list of the card-linked merchant offers on your own cards: Amex, Chase, Citi, Bank of America and Capital One, plus offers that arrive by email in Gmail. No hand entry, no running cost, and nothing leaves the PC unless you switch on the optional Google Sheet copy.
+**Every card offer in one place.** One local list of the card-linked merchant offers on your own cards: Amex, Chase, Citi, Bank of America and Capital One, plus Capital One Shopping, PayPal, Rakuten and offers that arrive by email in Gmail. No hand entry, no running cost, and nothing leaves the PC unless you switch on the optional Google Sheet copy.
 
 - **Chrome extension** reads the offers pages in your own signed-in browser and posts the offers to the local service.
 - **Python service** on `127.0.0.1:8477` stores them in SQLite, polls Gmail every hour and serves the dashboard.
@@ -55,6 +55,9 @@ powershell -ExecutionPolicy Bypass -File scripts\uninstall-task.ps1
 | Citi | Each card in the page's card menu |
 | Bank of America | All offers (they are per customer, not per card) |
 | Capital One | Up to 5 pages per card, plus the added ones |
+| Capital One Shopping | The offers on the home page |
+| PayPal | The offers on the Offers page, in the background only those the page loads by itself |
+| Rakuten | In-store offers, raised online rates and popular online stores; not every store |
 | Email | Issuer mails that name a merchant and a reward |
 
 - **Check sign-ins** opens each ticked bank's offers page briefly and says whether you are signed in. Every scan checks this first, too.
@@ -64,7 +67,9 @@ powershell -ExecutionPolicy Bypass -File scripts\uninstall-task.ps1
 - It is read-only: it never adds an offer to a card. You do that on the bank's page.
 - An offer without a date expires 30 days after it was last seen. Expired offers are deleted after another 30 days.
 - "Mark used" is your own mark. A scan does not change it.
-- Capital One Shopping emails are a shopping portal, not card-linked offers, so they are hidden until you tick their box.
+- Capital One Shopping and Rakuten's online rates are earned by shopping through their sites, not linked to a card. Untick **Shopping sites** to hide them.
+- Rates on the three shopping sites mostly have no end date. One that a complete scan no longer finds is marked expired at once.
+- Rakuten's terms prohibit automated collection. Untick Rakuten in the extension if you do not want it scanned.
 
 ## Privacy
 

@@ -8,6 +8,11 @@ OFFERS_BANKS.chase = (() => {
   const cards = captures => new Map(ok(captures, "accounts").flatMap(c => c.json.accounts ?? [])
     .filter(a => a.groupType === "CARD" && !a.detail?.closed)
     .map(a => [String(a.id), { name: pick(a, "nickname", "productDescription") ?? "Chase", last4: last4(a.mask) }]));
+  /** "Freedom (...1234)" or "Freedom...1234", from the page's own card list. */
+  const fromLabel = label => {
+    const m = (label ?? "").replace(/\s+/g, " ").match(/^(.*?)\s*\(?\s*(?:\.{2,}|\u2026|\*+)\s*(\d{4})\b/);
+    return m ? { name: m[1].trim() || "Chase", last4: m[2] } : undefined;
+  };
   /** Every [offer, its group, its capture], newest status last. */
   const all = captures => ok(captures, "offers").flatMap(c => (c.json.customerOffers ?? []).flatMap(g => (g.offers ?? []).map(o => [o, g, c])));
 
@@ -16,7 +21,7 @@ OFFERS_BANKS.chase = (() => {
       const byId = cards(captures);
       const rows = all(captures).map(([o, , c]) => {
         const option = pick(o, "offerDetails.offerOptions")?.[0] ?? {};
-        const card = byId.get(String(cardOf(c)));
+        const card = byId.get(String(cardOf(c))) ?? fromLabel(c.cardLabel);
         return {
           merchant: pick(o, "merchantDetails.merchantName", "offerDetails.merchantName", "offerDetails.offerTitle"),
           reward_text: pick(o, "offerDisplayDetails.offerHeaderText", "offerDisplayDetails.shortMessageText"),
@@ -27,6 +32,12 @@ OFFERS_BANKS.chase = (() => {
         };
       }).filter(o => o.merchant);
       return unique(rows, o => `${o.card_last4}|${o.merchant}|${o.reward_text}`);
+    },
+
+    /** Pick the cards in the page's list only if the account list did not name them all. */
+    wantsCardMenu(captures) {
+      const byId = cards(captures);
+      return !byId.size || ok(captures, "offers").some(c => !byId.has(String(cardOf(c))));
     },
 
     followUps(captures) {

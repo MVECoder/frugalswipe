@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "FrugalSwipe",
-  "version": "0.2.0",
-  "description": "Collects my own merchant offers from my signed-in bank pages and sends them to the offers service on this PC.",
+  "version": "0.3.0",
+  "description": "Collects my own merchant offers from my signed-in bank and shopping pages and sends them to the offers service on this PC.",
   "minimum_chrome_version": "120",
   "permissions": [
     "alarms",
@@ -26,7 +26,6 @@
         "https://online.citi.com/*",
         "https://secure.bankofamerica.com/customer-deals/*",
         "https://deals.merchant-rewards.com/*",
-        "https://myaccounts.capitalone.com/*",
         "https://capitaloneoffers.com/*"
       ],
       "include_globs": [
@@ -35,7 +34,6 @@
         "https://online.citi.com/*merchantoffers*",
         "https://secure.bankofamerica.com/customer-deals/*",
         "https://deals.merchant-rewards.com/*",
-        "https://myaccounts.capitalone.com/*",
         "https://capitaloneoffers.com/*"
       ],
       "run_at": "document_start",
@@ -52,7 +50,6 @@
         "https://online.citi.com/*",
         "https://secure.bankofamerica.com/customer-deals/*",
         "https://deals.merchant-rewards.com/*",
-        "https://myaccounts.capitalone.com/*",
         "https://capitaloneoffers.com/*"
       ],
       "include_globs": [
@@ -61,7 +58,6 @@
         "https://online.citi.com/*merchantoffers*",
         "https://secure.bankofamerica.com/customer-deals/*",
         "https://deals.merchant-rewards.com/*",
-        "https://myaccounts.capitalone.com/*",
         "https://capitaloneoffers.com/*"
       ],
       "run_at": "document_start",
@@ -79,13 +75,35 @@
     },
     {
       "matches": [
+        "https://capitaloneshopping.com/*",
+        "https://www.paypal.com/offers*",
+        "https://www.rakuten.com/in-store*"
+      ],
+      "include_globs": [
+        "https://capitaloneshopping.com/",
+        "https://capitaloneshopping.com/?*",
+        "https://www.paypal.com/offers*",
+        "https://www.rakuten.com/in-store*"
+      ],
+      "run_at": "document_start",
+      "js": [
+        "config.js",
+        "lib.js",
+        "banks/stores.js",
+        "content.js"
+      ]
+    },
+    {
+      "matches": [
         "https://www.americanexpress.com/*/account/login*",
         "https://online.citi.com/*login*",
         "https://online.citi.com/*signon*",
         "https://www.citi.com/*",
         "https://secure.bankofamerica.com/login/*",
         "https://www.bankofamerica.com/*",
-        "https://verified.capitalone.com/*"
+        "https://verified.capitalone.com/*",
+        "https://www.paypal.com/signin*",
+        "https://capitaloneshopping.com/sign-in*"
       ],
       "run_at": "document_idle",
       "js": [

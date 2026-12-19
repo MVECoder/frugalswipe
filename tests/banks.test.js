@@ -75,3 +75,12 @@ test("capital one follows the cursor for each account", () => {
   assert.equal(capitalone.followUps([accounts, feed("c2"), feed(null)]).length, 0);
   assert.deepEqual(plain(capitalone.parse([accounts, feed(null)])), [{ merchant: "Sample Store", reward_text: "Up to 5% back", expires_on: null, status: "available", card_name: "Venture", card_last4: "7777" }]);
 });
+
+test("chase names cards from the page's own list when the account list does not", () => {
+  const { chase } = banks;
+  const read = (cardLabel, id) => cap("offers", { customerOffers: [{ offers: [{ offerStatusName: "NEW", merchantDetails: { merchantName: "Cafe" }, offerDisplayDetails: { offerHeaderText: "10% cash back" } }] }] },
+    { cardLabel, headers: { "path-params": JSON.stringify({ primaryDigitalAccountIdentifierList: [id] }) } });
+  const reads = [read("Freedom (...1111)", 1), read("Ink Business\u20262222", 2)];
+  assert.equal(chase.wantsCardMenu(reads), true);
+  assert.deepEqual(plain(chase.parse(reads)).map(o => [o.card_name, o.card_last4]), [["Freedom", "1111"], ["Ink Business", "2222"]]);
+});

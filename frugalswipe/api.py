@@ -13,15 +13,16 @@ from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import gmail_poller, sheets
-from .db import Store
+from .db import STORES, Store, now
 
 log = logging.getLogger(__name__)
 STATIC = Path(__file__).parent / "static"
 
 
 class OfferBatch(BaseModel):
-    source: Literal["amex", "chase", "citi", "bofa", "capitalone"]
+    source: Literal["amex", "chase", "citi", "bofa", "capitalone", "capitaloneshopping", "paypal", "rakuten"]
     offers: list[dict[str, Any]] = Field(default_factory=list, max_length=20000)
+    note: str | None = None  # page layout details for the log; never offer or account data
     error: str | None = None  # a failed scan: stored offers stay, the source shows "stale since"
 
 
@@ -105,13 +106,19 @@ def create_app(store: Store, cfg: dict, secret: str, background: bool = True) ->
 
     @app.post("/offers", dependencies=[Depends(from_extension)])
     def post_offers(batch: OfferBatch):
-        result = store.save_offers(batch.source, batch.offers)
-        error = batch.error
+        seen_at, error = now(), batch.error
+        result = store.save_offers(batch.source, batch.offers, seen_at)
         if not error and batch.offers and result["skipped"] == len(batch.offers):
             error = f"all {result['skipped']} offers were unreadable"
+        if batch.source in STORES and batch.offers and not error:
+            result["ended"] = store.retire_unseen(batch.source, seen_at)
+        if batch.offers and all(o.get("card_last4") for o in batch.offers):
+            store.drop_unnamed(batch.source)
         store.mark_source(batch.source, error)
         store.housekeeping(cfg["no_expiry_days"], cfg["purge_after_days"])
         log.info("%s: %s%s", batch.source, result, f" error={error}" if error else "")
+        if batch.note:
+            log.info("%s page: %s", batch.source, batch.note[:4000])
         return result
 
     @app.get("/ping", dependencies=[Depends(from_extension)])

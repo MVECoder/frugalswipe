@@ -36,6 +36,9 @@ def seed(store: Store) -> None:
         "citi": [("Demo Shoes", "15% Back", 12, "available")],
         "bofa": [("Demo Pizza", "Up to 7% cash back", 30, "available")],
         "capitalone": [("Demo Electronics", "Up to $45 back", None, "available")],
+        "capitaloneshopping": [("Demo Outdoors", "Get $50 back when you spend $100", None, "available")],
+        "paypal": [("Demo Flowers", "5% back", None, "available")],
+        "rakuten": [("Demo Pharmacy", "6% In-Store", None, "available")],
     }
     for source, offers in demo.items():
         store.save_offers(source, [{"merchant": m, "reward_text": r, "expires_on": d(x) if x else None, "status": s,

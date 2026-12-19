@@ -6,7 +6,8 @@ from pathlib import Path
 
 from .normalize import clean, merchant_key, num, parse_date, parse_reward
 
-SOURCES = ("amex", "chase", "citi", "bofa", "capitalone", "email")
+SOURCES = ("amex", "chase", "citi", "bofa", "capitalone", "capitaloneshopping", "paypal", "rakuten", "email")
+STORES = ("capitaloneshopping", "paypal", "rakuten")  # their rates change daily and mostly have no end date
 STATUSES = ("available", "added", "used", "expired")
 
 SCHEMA = """
@@ -65,7 +66,16 @@ class Store:
                     result["skipped"] += 1
                     continue
                 result["new" if self._upsert(con, offer) else "updated"] += 1
+                if source != "email" and not offer["expires_on"]:
+                    self._supersede(con, offer)
         return result
+
+    def _supersede(self, con, o: dict) -> None:
+        """Without an end date, a site's newest rate for a merchant on a card replaces its earlier one."""
+        prefix = o["base_key"].rsplit("|", 1)[0] + "|"
+        con.execute("UPDATE offers SET status='expired', expired_at=? WHERE substr(base_key, 1, ?)=? AND base_key<>? "
+                    "AND expires_on IS NULL AND status='available' AND last_seen < ?",
+                    (o["last_seen"][:10], len(prefix), prefix, o["base_key"], o["last_seen"]))
 
     def _upsert(self, con, o: dict) -> bool:
         match = _find_match(con.execute("SELECT * FROM offers WHERE base_key=?", (o["base_key"],)).fetchall(), o)
@@ -84,6 +94,17 @@ class Store:
             (status, o["last_seen"], o["first_seen"], o["expires_on"], o["card_name"],
              o["max_reward"], o["reward_text"], o["source_url"], match["id"]))
         return False
+
+    def retire_unseen(self, source: str, seen_at: str) -> int:
+        """After a complete scan of a shopping site: undated rates it no longer lists are over."""
+        with self.connect() as con:
+            return con.execute("UPDATE offers SET status='expired', expired_at=? WHERE source=? AND status='available' "
+                               "AND expires_on IS NULL AND last_seen < ?", (seen_at[:10], source, seen_at)).rowcount
+
+    def drop_unnamed(self, source: str) -> int:
+        """Every offer now names its card: earlier copies without a card are duplicates."""
+        with self.connect() as con:
+            return con.execute("DELETE FROM offers WHERE source=? AND card_last4 IS NULL AND status<>'used'", (source,)).rowcount
 
     def mark_source(self, source: str, error: str | None = None) -> None:
         with self.connect() as con:

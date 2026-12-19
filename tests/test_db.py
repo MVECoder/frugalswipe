@@ -62,3 +62,20 @@ def test_sorted_by_expiry_blank_last(store):
     store.save_offers("amex", [offer(merchant="C", expires_on=None), offer(merchant="B"),
                                offer(merchant="A", expires_on=(TODAY + timedelta(days=2)).isoformat())])
     assert [o["merchant"] for o in store.offers()] == ["A", "B", "C"]
+
+
+def test_shopping_site_rate_ends_when_no_longer_listed(store):
+    old, new = "2026-12-18T09:00:00", "2026-12-19T09:00:00"
+    rate = lambda m, text, **more: {"merchant": m, "reward_text": text, "card_name": "Rakuten online", **more}
+    store.save_offers("rakuten", [rate("A", "2% Cash Back"), rate("B", "3% Cash Back"), rate("C", "4% Cash Back", expires_on="2099-01-01"), rate("D", "1% Cash Back")], old)
+    store.save_offers("rakuten", [rate("A", "9% Cash Back"), rate("B", "3% Cash Back")], new)
+    assert len(store.offers()) == 4  # A's new rate replaced its old one
+    assert store.retire_unseen("rakuten", new) == 1
+    assert sorted((o["merchant"], o["reward_value"]) for o in store.offers()) == [("A", 9), ("B", 3), ("C", 4)]
+    store.save_offers("rakuten", [rate("A", "2% Cash Back")], new)  # the old rate came back
+    assert len(store.offers()) == 4
+
+
+def test_offers_without_a_card_give_way_to_named_ones(store):
+    store.save_offers("chase", [offer(card_last4=None), offer(card_last4="1111")])
+    assert store.drop_unnamed("chase") == 1 and [o["card_last4"] for o in store.offers()] == ["1111"]

@@ -9,7 +9,7 @@ OFFERS_BANKS.capitalone = (() => {
     .replace(/[-_]+/g, " ").replace(/\b\w/g, ch => ch.toUpperCase());
 
   function tiles(value, out = []) {
-    if (value?.merchantTLD && value.buttonText) out.push(value);
+    if (value?.merchantTLD && value.buttonText) { if (/\d/.test(value.buttonText)) out.push(value); } // "Shop Now" names no reward
     else if (value && typeof value === "object") Object.values(value).forEach(v => tiles(v, out));
     return out;
   }

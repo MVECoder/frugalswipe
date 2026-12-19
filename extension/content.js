@@ -11,7 +11,7 @@
 
   // Whichever of hook.js and this script runs first, the hook gets its settings.
   const configureHook = () => document.dispatchEvent(new CustomEvent("offers-config",
-    { detail: JSON.stringify({ capture: cfg.capture, captureHeaders: cfg.captureHeaders, urls: cfg.urls }) }));
+    { detail: JSON.stringify({ capture: cfg.capture ?? {}, captureHeaders: cfg.captureHeaders, urls: cfg.urls }) }));
   document.addEventListener("offers-config-wanted", configureHook);
   configureHook();
 
@@ -33,9 +33,11 @@
     window.postMessage({ offersHook: "request", id, request: req }, location.origin);
   });
 
+  const morePages = []; // further pages of a shopping site, read during a scan
   function collect() {
     const offers = bank.parse(captures);
     if (bank.parseDom) offers.push(...bank.parseDom(document, offers.length > 0));
+    for (const page of morePages) offers.push(...bank.parseDom(page));
     // The page's own address can contain session tokens, so the configured address is stored instead.
     return offers.map(o => ({ ...o, source_url: cfg.offersUrl }));
   }
@@ -60,30 +62,58 @@
   async function eachCardInMenu({ open, option }) {
     const options = () => document.querySelectorAll(option);
     const show = async () => { if (!options().length) { document.querySelector(open)?.click(); await sleep(800); } };
+    const label = (from, node) => { for (const c of captures.slice(from)) c.cardLabel ??= node?.textContent ?? ""; };
+    label(0, document.querySelector(open)); // what is already loaded is for the card shown
     await show();
     for (let i = 0, count = options().length; i < count && !late(); i++) {
       await show();
       const before = captures.length;
-      options()[i]?.click();
+      const choice = options()[i];
+      choice?.click();
       for (let t = 0; t < 10 && captures.length === before; t++) await sleep(500);
       await sleep(OFFERS_CONFIG.requestGapMs);
+      label(before, choice);
     }
   }
 
+  const tiles = () => cfg.dom?.tile ? document.querySelectorAll(cfg.dom.tile).length : 0;
+
   async function scrollForMore() {
+    const count = () => captures.length + tiles();
     for (let i = 0, idle = 0; i < 80 && idle < 4 && !late() && bank.more(captures); i++) {
-      const before = captures.length;
+      const before = count();
       window.scrollTo(0, document.documentElement.scrollHeight);
       await sleep(900);
-      idle = captures.length === before ? idle + 1 : 0;
+      idle = count() === before ? idle + 1 : 0;
     }
+  }
+
+  async function pressSeeMore(label) {
+    for (let i = 0; i < 30 && !late(); i++) {
+      const before = tiles(), button = [...document.querySelectorAll("button")].find(b => b.textContent.trim() === label);
+      if (!button) return;
+      button.click();
+      for (let t = 0; t < 10 && tiles() === before; t++) await sleep(500);
+      if (tiles() === before) return;
+    }
+  }
+
+  async function readPage(url) {
+    await sleep(OFFERS_CONFIG.requestGapMs);
+    const reply = await fetch(url, { credentials: "same-origin" });
+    if (!reply.ok) throw new Error(`${new URL(url).pathname} answered ${reply.status}`);
+    const page = new DOMParser().parseFromString(await reply.text(), "text/html");
+    if (!bank.parseDom(page).length) throw new Error(`No offers found on ${new URL(url).pathname}`);
+    morePages.push(page);
   }
 
   const entryLink = () => document.querySelector(`iframe[src^="${cfg.entry.linkPrefix}"]`)
     ?? [...document.querySelectorAll("a[href]")].find(a => a.href.startsWith(cfg.entry.linkPrefix));
 
   const visible = node => Boolean(node?.getClientRects().length);
-  const signedOut = () => /log-?(in|on|off|out)\b|sign-?in/i.test(location.pathname + location.hash) || visible(document.querySelector("input[type='password']"));
+  const shown = mark => mark === true || (mark instanceof Element && visible(mark)); // a site's own "Sign in" button
+  const signedOut = () => /log-?(in|on|off|out)\b|sign-?in/i.test(location.pathname + location.hash) || visible(document.querySelector("input[type='password']"))
+    || shown(bank.signedOut?.(document));
   const refused = () => captures.some(c => c.status === 401 || c.status === 403) && !captures.some(c => c.status === 200);
 
   /** Wait for the page's first data. Signed out = a sign-in page that stays for 2 seconds. */
@@ -91,15 +121,28 @@
     for (let t = 0, out = 0; t < OFFERS_CONFIG.firstDataMs; t += 500) {
       out = signedOut() ? out + 1 : 0;
       if (out >= 4 || (refused() && t >= 5000)) throw new Error("Signed out");
-      if (!out && captures.some(c => c.status === 200)) return;
+      if (!out && (captures.some(c => c.status === 200) || (!cfg.capture && tiles()))) return;
       await sleep(500);
     }
     if (signedOut()) throw new Error("Signed out");
   }
 
   /** What the page answered, for fixing a parser: kinds and status codes only. */
-  const seen = () => Object.keys(cfg.capture).map(kind =>
+  const seen = () => !cfg.capture ? `${tiles()} offer tiles on the page` : Object.keys(cfg.capture).map(kind =>
     `${kind}: ${[...new Set(captures.filter(c => c.kind === kind).map(c => c.json ? c.status : `${c.status} not JSON`))].join("/") || "none"}`).join(", ");
+
+  /** Field names and types of an answer, never its values. Names with digits (ids) are masked. */
+  const shape = (v, depth = 0) => Array.isArray(v) ? `[${v.length ? shape(v[0], depth + 1) : ""}]`
+    : v && typeof v === "object" ? depth > 3 ? "{}" : `{${Object.keys(v).slice(0, 30).map(k => `${/\d{3}/.test(k) ? "#" : k}:${shape(v[k], depth + 1)}`).join(",")}}`
+    : v === null ? "null" : typeof v;
+
+  /** For the service's log, when a page is not laid out as expected. */
+  function note(offers) {
+    if (bank.describe) return bank.describe(document);
+    const accounts = captures.find(c => c.kind === "accounts");
+    if (!cfg.capture?.accounts || offers.every(o => o.card_last4)) return undefined;
+    return `${seen()}; accounts ${accounts ? shape(accounts.json) : "not seen"}`;
+  }
 
   async function scan(check) {
     if (document.readyState === "loading") await new Promise(r => addEventListener("DOMContentLoaded", r, { once: true }));
@@ -118,11 +161,13 @@
     if (check) return [];
     await sleep(OFFERS_CONFIG.settleMs);
     await readEverything();
-    if (cfg.cardMenu) await eachCardInMenu(cfg.cardMenu);
+    if (cfg.cardMenu && (bank.wantsCardMenu?.(captures) ?? true)) await eachCardInMenu(cfg.cardMenu);
     if (cfg.scroll) await scrollForMore();
+    if (cfg.dom?.seeMore) await pressSeeMore(cfg.dom.seeMore);
+    for (const url of cfg.pages ?? []) await readPage(url);
 
     let offers = collect();
-    if (!offers.length) offers = offersLib.offersFromText(document).map(o => ({ ...o, card_name: cfg.name, source_url: cfg.offersUrl }));
+    if (!offers.length) offers = !cfg.capture ? [] : offersLib.offersFromText(document).map(o => ({ ...o, card_name: cfg.name, source_url: cfg.offersUrl }));
     if (offers.length) return offers;
     throw new Error(signedOut() || refused() ? "Signed out" : `No offers found (${seen()})`);
   }
@@ -137,6 +182,7 @@
       const offers = await scan(reply.check);
       if (!offers) return;
       message.offers = offers;
+      message.note = reply.check ? undefined : note(offers);
     } catch (e) {
       if (window !== top && !cfg.entry) return; // a helper frame without offers; the page itself reports
       message.error = e.message;

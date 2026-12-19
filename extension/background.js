@@ -29,8 +29,8 @@ async function send(batch) {
 }
 
 /** Deliver a result; if the service is down, keep the newest one per bank and retry later. */
-async function deliver(source, offers, error) {
-  const batch = { source, offers, error: error ?? null };
+async function deliver(source, offers, error, details) {
+  const batch = { source, offers, error: error ?? null, note: details ?? null };
   const { pending = {} } = await chrome.storage.local.get("pending");
   try {
     await send(batch);
@@ -87,10 +87,10 @@ async function end(bank) {
   return scan;
 }
 
-async function finish(bank, offers, error) {
+async function finish(bank, offers, error, details) {
   const scan = await end(bank);
   if (!scan) return;
-  if (!scan.check) await deliver(bank, offers, error);
+  if (!scan.check) await deliver(bank, offers, error, details);
   else await note(bank, error ?? "Signed in", error === SIGNED_OUT);
 }
 
@@ -109,7 +109,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       return { scan: true, check: scan.check };
     },
     async offers() { await deliver(message.bank, message.offers, message.error); },
-    async done() { if (bankOfTab(await running(), tabId) === message.bank) await finish(message.bank, message.offers, message.error); },
+    async done() { if (bankOfTab(await running(), tabId) === message.bank) await finish(message.bank, message.offers, message.error, message.note); },
     async signedOut() { const bank = bankOfTab(await running(), tabId); if (bank) await finish(bank, [], SIGNED_OUT); },
     async scan() { if (fromPopup) await start(message.banks, { manual: true, check: message.check }); },
     async stop() { if (fromPopup && await end(message.bank)) await note(message.bank, "Stopped"); },
