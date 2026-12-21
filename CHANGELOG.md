@@ -1,5 +1,10 @@
 # Changes
 
+## 0.6.3
+
+- A scan you start leaves a signed-out bank's tab open, so you can sign in there. Scheduled scans still close it.
+- Fixed: a tab you opened while a scan ran could be closed when that scan ended.
+
 ## 0.6.2
 
 - The extension works on its own: it stores the offers and has the dashboard. Python is needed only for Gmail and Google Sheets.

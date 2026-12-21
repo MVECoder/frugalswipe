@@ -75,6 +75,7 @@ Anywhere else, unpack the new release over the same folder. Then open the popup 
 - **Check sign-ins** opens each ticked bank's offers page briefly and says whether you are signed in. Every scan checks this first, too.
 - Banks are scanned side by side. **Stop** ends one without touching the others.
 - A scan you start shows the Bank of America, Capital One Shopping and PayPal tabs one after another, because their offers load only while the page is visible. A scheduled scan runs in the background and gets only the first offers. Leave such a tab in front until it closes.
+- A scan you start leaves a signed-out bank's tab open, so you can sign in there and scan that bank again.
 - Scheduled scans need the browser open and the bank session still signed in. Otherwise the source is marked stale and its stored offers stay.
 - It is read-only: it never adds an offer to a card. You do that on the bank's page.
 - An offer without a date expires 30 days after it was last seen. Expired offers are deleted after another 30 days.

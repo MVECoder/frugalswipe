@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "FrugalSwipe",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "Every card offer in one place: reads the merchant offers on your own signed-in bank and shopping pages into one list on this PC.",
   "minimum_chrome_version": "120",
   "permissions": [
