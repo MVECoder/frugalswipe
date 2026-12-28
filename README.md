@@ -1,5 +1,7 @@
 # FrugalSwipe
 
+**[Website](https://mvecoder.github.io/frugalswipe/)** | [Card offers guide](https://mvecoder.github.io/frugalswipe/card-offers-guide/) | [Download](https://github.com/MVECoder/frugalswipe/releases)
+
 **Every card offer in one place.** One local list of the card-linked merchant offers on your own cards: Amex, Chase, Citi, Bank of America and Capital One, plus Capital One Shopping, PayPal, Rakuten and offers that arrive by email in Gmail. No hand entry, no running cost, and nothing leaves the PC unless you switch on the optional Google Sheet copy.
 
 - **Chrome extension:** reads the offers pages in your own signed-in browser, keeps the offers in that browser and shows them in its dashboard. It works on its own.

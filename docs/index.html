@@ -3,74 +3,138 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FrugalSwipe: every credit card offer in one list</title>
-<meta name="description" content="FrugalSwipe is a free, open source Chrome extension that lists the cash back offers on your Chase, Citi, Capital One, Amex and other cards in one place. Offers stay in your browser.">
+<title>FrugalSwipe: see all your credit card offers in one list</title>
+<meta name="description" content="Free Chrome extension that puts your Chase Offers, Amex Offers, Citi Merchant Offers and Capital One Offers in one searchable list. Open source and private.">
 <meta name="google-site-verification" content="3qpe7ItoSo0J87hTrymg6cmOuwg4KpUEwidGOCPKclU">
 <link rel="canonical" href="https://mvecoder.github.io/frugalswipe/">
-<meta property="og:title" content="FrugalSwipe: every credit card offer in one list">
-<meta property="og:description" content="A free, open source Chrome extension that lists the offers on all your cards. Nothing leaves your PC.">
+<meta property="og:title" content="See all your credit card offers in one list">
+<meta property="og:description" content="FrugalSwipe is a free, open source Chrome extension. Search a store and see which of your cards has an offer there.">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="FrugalSwipe">
 <meta property="og:url" content="https://mvecoder.github.io/frugalswipe/">
-<meta property="og:image" content="https://mvecoder.github.io/frugalswipe/dashboard.png">
-<link rel="icon" href="data:,">
-<style>
-:root { color-scheme: light dark; --bg: light-dark(#fff, #15181c); --ink: light-dark(#1b2026, #e8ebee); --dim: light-dark(#57616b, #a3adb7); --card: light-dark(#f5f7f9, #1e2226); --line: light-dark(#d9dfe5, #363c43); --link: light-dark(#1559b3, #8ab8f5); }
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 system-ui, sans-serif; }
-main, footer { max-width: 960px; margin: 0 auto; padding: 0 20px; }
-h1 { font-size: clamp(32px, 6vw, 52px); line-height: 1.1; margin: 64px 0 16px; max-width: 16ch; text-wrap: balance; }
-h2 { font-size: 26px; line-height: 1.2; margin: 56px 0 12px; }
-p, ul, ol { max-width: 66ch; margin: 0 0 16px; }
-ul, ol { padding-left: 24px; } li { margin: 6px 0; }
-a { color: var(--link); }
-.lead { font-size: 20px; color: var(--dim); }
-.button { display: inline-block; padding: 10px 18px; border-radius: 8px; background: var(--link); color: var(--bg); text-decoration: none; font-weight: 600; margin: 8px 16px 8px 0; }
-:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
-figure { margin: 32px 0 0; } img { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 8px; }
-figcaption { color: var(--dim); font-size: 14px; margin-top: 8px; }
-.wide { overflow-x: auto; } table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-footer { color: var(--dim); font-size: 14px; padding-top: 24px; padding-bottom: 48px; margin-top: 56px; }
-</style>
+<meta property="og:image" content="https://mvecoder.github.io/frugalswipe/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffd21f">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-96.png" sizes="96x96" type="image/png">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "FrugalSwipe",
+  "description": "A free, open source Chrome extension that lists the merchant offers on your credit cards in one searchable place.",
+  "url": "https://mvecoder.github.io/frugalswipe/",
+  "applicationCategory": "BrowserApplication",
+  "operatingSystem": "Chrome 120 or newer, Microsoft Edge 120 or newer",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "license": "https://opensource.org/license/mit",
+  "downloadUrl": "https://github.com/MVECoder/frugalswipe/releases",
+  "screenshot": "https://mvecoder.github.io/frugalswipe/dashboard.png",
+  "sameAs": "https://github.com/MVECoder/frugalswipe"
+}
+</script>
 </head>
 <body>
+<header class="hero">
+  <div class="wrap top">
+    <a class="brand" href="./"><img src="icon.svg" width="34" height="34" alt="">FrugalSwipe</a>
+    <nav aria-label="Main"><a href="card-offers-guide/">Card offers guide</a><a href="https://github.com/MVECoder/frugalswipe">GitHub</a></nav>
+  </div>
+  <div class="wrap split">
+    <div>
+      <h1>See all your credit card offers in one list</h1>
+      <p class="lead">Your cards can hold hundreds of cash back offers, scattered over different bank sites. FrugalSwipe is a Chrome extension that gathers them, so you can search a store and see which card to use.</p>
+      <div class="actions"><a class="button" href="https://github.com/MVECoder/frugalswipe/releases">Download for free</a><a href="#install">How to install it</a></div>
+      <p class="fine">Open source. No account. Works in Chrome and Edge.</p>
+    </div>
+    <div class="demo">
+      <fieldset><legend>Where are you shopping?</legend>
+        <div class="stores">
+          <label><input type="radio" name="store" value="coffee" checked><span>Coffee</span></label>
+          <label><input type="radio" name="store" value="hardware"><span>Hardware</span></label>
+          <label><input type="radio" name="store" value="groceries"><span>Groceries</span></label>
+          <label><input type="radio" name="store" value="shoes"><span>Shoes</span></label>
+        </div>
+      </fieldset>
+      <div class="wallet">
+        <div class="card" data-slot="1" data-name="green card"><span>Green card</span><b>2% back</b></div>
+        <div class="card" data-slot="2" data-name="blue card"><span>Blue card</span><b>5% back</b></div>
+        <div class="card" data-slot="0" data-name="red card"><span>Red card</span><b>10% back</b></div>
+        <div class="pocket"><p class="shelf" aria-live="polite"><strong>10%</strong><span><em>Use your red card</em><small>Ends in 3 days</small></span></p></div>
+      </div>
+      <p class="fine">An example with made-up cards and offers.</p>
+    </div>
+  </div>
+</header>
+
 <main>
-<h1>Every card offer in one place</h1>
-<p class="lead">FrugalSwipe is a free, open source Chrome extension. It reads the cash back offers on your own signed-in bank pages and puts them in one list you can search and sort.</p>
-<a class="button" href="https://github.com/MVECoder/frugalswipe/releases">Download</a> <a href="https://github.com/MVECoder/frugalswipe">Source code on GitHub</a>
-<figure><img src="dashboard.png" width="1290" height="720" alt="The FrugalSwipe dashboard: a searchable list of offers with merchant, reward, end date and card."><figcaption>The dashboard, with made-up offers.</figcaption></figure>
+<section class="wrap">
+  <h2>One list instead of five bank sites</h2>
+  <p>Press <b>Scan all ticked</b>. The extension opens the offers page of each site you picked, in your own signed-in browser, and copies the offers to a list on your PC.</p>
+  <figure><img src="dashboard.png" width="1290" height="720" alt="FrugalSwipe dashboard listing credit card offers by merchant, with the reward, minimum spend, end date and card for each"><figcaption>The dashboard, with made-up offers.</figcaption></figure>
+  <div class="three">
+    <div><h3>Search before you pay</h3><p>Type a store's name to see every offer for it, on every card.</p></div>
+    <div><h3>Catch offers before they end</h3><p>The list sorts by end date, and one tick shows what ends within 7 days.</p></div>
+    <div><h3>See each card separately</h3><p>Two cards from the same bank can have different offers. Both are listed.</p></div>
+  </div>
+</section>
 
-<h2>What it does</h2>
-<ul>
-<li>Shows which of your cards has the best offer at a store, before you pay.</li>
-<li>Sorts by end date, so an offer does not run out unseen.</li>
-<li>Lists every card separately, because two cards at one bank can have different offers.</li>
-<li>Can also read the offers in emails from card issuers, through an optional Windows helper for Gmail.</li>
-</ul>
+<section class="wrap" id="banks">
+  <h2>Which cards and sites work</h2>
+  <div class="scroll"><table>
+    <thead><tr><th scope="col">Site</th><th scope="col">What it lists</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+    <tr><th scope="row">Chase</th><td>Chase Offers, for each card</td><td>Works on live accounts</td></tr>
+    <tr><th scope="row">Citi</th><td>Citi Merchant Offers, for each card</td><td>Works on live accounts</td></tr>
+    <tr><th scope="row">Capital One</th><td>Capital One Offers and Capital One Shopping</td><td>Works on live accounts</td></tr>
+    <tr><th scope="row">PayPal</th><td>Offers on your PayPal Offers page</td><td>Works on live accounts</td></tr>
+    <tr><th scope="row">American Express</th><td>Amex Offers, for each card</td><td>Tested on sample pages only. <a href="https://github.com/MVECoder/frugalswipe/issues">Testers wanted</a></td></tr>
+    <tr><th scope="row">Bank of America</th><td>BankAmeriDeals</td><td>Tested on sample pages only. <a href="https://github.com/MVECoder/frugalswipe/issues">Testers wanted</a></td></tr>
+    <tr><th scope="row">Rakuten</th><td>In-store offers and online rates</td><td>Never scanned. Reads only the page you have open, when you press a button</td></tr>
+    <tr><th scope="row">Gmail</th><td>Offers in emails from card issuers</td><td>Optional. Needs a small Windows helper</td></tr>
+    </tbody>
+  </table></div>
+</section>
 
-<h2>Supported sites</h2>
-<div class="wide"><table>
-<tr><th>Site</th><th>Status</th></tr>
-<tr><td>Chase, Citi, Capital One, Capital One Shopping, PayPal</td><td>Works on live accounts</td></tr>
-<tr><td>Amex, Bank of America</td><td>Tested on sample pages only. <a href="https://github.com/MVECoder/frugalswipe/issues">Testers wanted</a></td></tr>
-<tr><td>Rakuten</td><td>Never scanned. Reads the page you have open when you press a button</td></tr>
-</table></div>
+<div class="privacy"><div class="wrap">
+  <div><h2>Your offers stay on your PC</h2></div>
+  <ul>
+    <li>It never reads your passwords or cookies.</li>
+    <li>It never adds or activates an offer. You do that at your bank.</li>
+    <li>Your offers are stored in your browser. They leave your PC only if you set up the optional Google Sheet copy.</li>
+    <li>It keeps a card's name and last four digits, never the full number.</li>
+    <li>Once a day it asks GitHub for the newest version number. You can switch that off.</li>
+    <li>Anyone can <a href="https://github.com/MVECoder/frugalswipe">read the code</a>.</li>
+  </ul>
+</div></div>
 
-<h2>Your data stays with you</h2>
-<ul>
-<li>Offers are stored in your browser, not on a server. There is no account to create.</li>
-<li>It never reads passwords or cookies.</li>
-<li>It never activates an offer. You do that on the bank's own page.</li>
-<li>The only automatic request it makes to anyone but your card sites is a daily check on GitHub for a new version, which you can switch off.</li>
-</ul>
+<section class="wrap" id="install">
+  <h2>Install it in three steps</h2>
+  <ol class="steps">
+    <li><h3>Download</h3><p>Get the zip from the <a href="https://github.com/MVECoder/frugalswipe/releases">newest release</a> and unpack it to a folder you will keep.</p></li>
+    <li><h3>Load it in Chrome</h3><p>Open <code>chrome://extensions</code>, turn on <b>Developer mode</b>, choose <b>Load unpacked</b> and pick the <code>extension</code> folder.</p></li>
+    <li><h3>Scan</h3><p>Sign in to your banks, open the extension, and press <b>Scan all ticked</b>.</p></li>
+  </ol>
+</section>
 
-<h2>Install</h2>
-<ol>
-<li>Download the zip from the <a href="https://github.com/MVECoder/frugalswipe/releases">latest release</a> and unpack it to a folder you will keep.</li>
-<li>Open <code>chrome://extensions</code>, turn on <b>Developer mode</b>, choose <b>Load unpacked</b> and pick the <code>extension</code> folder.</li>
-<li>Sign in to your banks, then press <b>Scan all ticked</b> in the extension.</li>
-</ol>
-<p>It is an early version and works in Chrome and Edge 120 or newer. It is not in the Chrome Web Store.</p>
+<section class="wrap" id="questions">
+  <h2>Questions people ask</h2>
+  <div>
+  <details open><summary><h3>Does it add offers to my cards for me?</h3></summary><p>No. Some extensions click "Add" on every offer. FrugalSwipe only makes a list, and you add the offers you want on the bank's own page. Most offers must be added before you buy.</p></details>
+  <details><summary><h3>Is it safe to use with my bank?</h3></summary><p>It works in the browser session you already signed in to, and never sees your password. The code is public. A bank's terms may restrict automated access, including reading pages with an extension, so check your bank's terms and decide for yourself.</p></details>
+  <details><summary><h3>Do my two Chase cards really have different offers?</h3></summary><p>They can. Chase links each offer to one account, and offers can differ from card to card. FrugalSwipe opens each card's offers and lists them separately.</p></details>
+  <details><summary><h3>What does it cost?</h3></summary><p>Nothing. It is free under the MIT license, with no ads and no affiliate links.</p></details>
+  <details><summary><h3>Why is it not in the Chrome Web Store?</h3></summary><p>It is an early version. For now you load it by hand, and the extension tells you when a new version is out.</p></details>
+  <details><summary><h3>Does it work on a phone?</h3></summary><p>No. It needs Chrome or Edge on a computer.</p></details>
+  </div>
+  <p style="margin-top:32px">New to card offers? Read <a href="card-offers-guide/">where to find the offers on your credit cards</a>.</p>
+</section>
 </main>
-<footer>FrugalSwipe is an independent project under the MIT license. It is not affiliated with or endorsed by any bank or shopping site named here.</footer>
+
+<footer><div class="wrap"><p>FrugalSwipe is an independent project under the MIT license. It is not affiliated with or endorsed by any bank or shopping site named here. Product names belong to their owners.</p><p><a href="https://github.com/MVECoder/frugalswipe">Source code</a> &nbsp; <a href="https://github.com/MVECoder/frugalswipe/issues">Report a problem</a> &nbsp; <a href="card-offers-guide/">Card offers guide</a></p></div></footer>
+<script src="demo.js" defer></script>
 </body>
 </html>
